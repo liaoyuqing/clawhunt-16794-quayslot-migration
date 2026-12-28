@@ -153,7 +153,7 @@ def main():
     }
     out_dir = ROOT / "evidence" / "ac4"
     out_dir.mkdir(parents=True, exist_ok=True)
-    (out_dir / "plan.json").write_text(json.dumps(document, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    (out_dir / "plan.json").write_text(json.dumps(document, indent=2, sort_keys=True) + "\n", encoding="utf-8", newline="\n")
     if not ok:
         for err in errors:
             print("PLAN_ERROR " + err)

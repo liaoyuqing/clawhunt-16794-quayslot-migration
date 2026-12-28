@@ -697,7 +697,7 @@
     },
     {
       "author": "AlpineForge delivery",
-      "bytes": 656,
+      "bytes": 595,
       "generated_by": "written for this task",
       "license": "CC-BY-4.0",
       "path": "evidence/ac4/plan.json",
@@ -1480,11 +1480,11 @@
     },
     {
       "author": "AlpineForge delivery",
-      "bytes": 6492,
+      "bytes": 6506,
       "generated_by": "written/generated for this task",
       "license": "MIT",
       "path": "tools/check_plan.py",
-      "sha256": "38ff693bc447ac2d1e3587257249beb0d3e96ac0e2c3d45938ab3fd58e101fe3",
+      "sha256": "7a85107d060b1f5b3dfcb322b2cac80c31d539af9a77e443a4e2b42c057f4cb8",
       "source": "original work for order 16794 (this delivery)"
     },
     {
@@ -1587,7 +1587,7 @@
       "source": "original work for order 16794 (this delivery)"
     }
   ],
-  "generated_at": "2026-12-28T12:36:19Z",
+  "generated_at": "2026-12-28T12:44:34Z",
   "hash_policy": "text files are hashed with CRLF normalized to LF; binary files (wheels, static PHP, images, archives) are hashed raw",
   "license_summary": "Original code MIT; docs/data/evidence CC BY 4.0; third-party components keep upstream licenses",
   "project": "QuaySlot migration Harbor task environment (order 16794)",
