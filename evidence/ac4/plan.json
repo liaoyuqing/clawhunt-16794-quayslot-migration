@@ -28,12 +28,7 @@
       "M5"
     ]
   ],
-  "errors": [
-    "M3 artifact hash drift: evidence/ac2/grade.json",
-    "M3 artifact hash drift: evidence/ac3/mutants.json",
-    "M4 artifact hash drift: evidence/ac5/trial-grade.json",
-    "M4 artifact hash drift: evidence/ac5/audit.json"
-  ],
+  "errors": [],
   "expected": 6,
   "graph_edges": [
     [
@@ -61,6 +56,6 @@
       "M5"
     ]
   ],
-  "result": "FAIL",
+  "result": "PASS",
   "timed": 6
 }

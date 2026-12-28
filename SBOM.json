@@ -697,11 +697,11 @@
     },
     {
       "author": "AlpineForge delivery",
-      "bytes": 825,
+      "bytes": 595,
       "generated_by": "written for this task",
       "license": "CC-BY-4.0",
       "path": "evidence/ac4/plan.json",
-      "sha256": "27c02fcf6f9484bd3fac75a8fec36fa7a1ec071d17e6e493a2b8b08aa2643be4",
+      "sha256": "1c200664c9a57418455c4972cd4815a839b9cbda36f6afa61ab0c51bc0a5d838",
       "source": "original work for order 16794 (this delivery)"
     },
     {
@@ -764,7 +764,7 @@
       "generated_by": "written for this task",
       "license": "CC-BY-4.0",
       "path": "plan/checkpoints.jsonl",
-      "sha256": "eb6f9d46c1101654c858c6ad42743f32e6b684e2534cdd480c8cf22282245909",
+      "sha256": "4f7705e5be053802623bfffe610b13e9dd330e3017f339d323e37869d8267e6f",
       "source": "original work for order 16794 (this delivery)"
     },
     {
@@ -1587,7 +1587,7 @@
       "source": "original work for order 16794 (this delivery)"
     }
   ],
-  "generated_at": "2026-12-28T14:10:28Z",
+  "generated_at": "2026-12-28T14:12:17Z",
   "hash_policy": "text files are hashed with CRLF normalized to LF; binary files (wheels, static PHP, images, archives) are hashed raw",
   "license_summary": "Original code MIT; docs/data/evidence CC BY 4.0; third-party components keep upstream licenses",
   "project": "QuaySlot migration Harbor task environment (order 16794)",
