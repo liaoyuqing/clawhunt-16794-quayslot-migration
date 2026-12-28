@@ -13,11 +13,11 @@
     },
     {
       "author": "AlpineForge delivery",
-      "bytes": 3341,
+      "bytes": 3828,
       "generated_by": "written for this task",
       "license": "CC-BY-4.0",
       "path": "docs/notes.md",
-      "sha256": "c2fd260400d37fe4166693a56d92c20b7bc4b2071f0ed1aa0eda295f26496e61",
+      "sha256": "7a0031a750871822284b7014ee8383bc95d2f2c69fe8649f1ce9c6b269127759",
       "source": "original work for order 16794 (this delivery)"
     },
     {
@@ -697,11 +697,11 @@
     },
     {
       "author": "AlpineForge delivery",
-      "bytes": 595,
+      "bytes": 825,
       "generated_by": "written for this task",
       "license": "CC-BY-4.0",
       "path": "evidence/ac4/plan.json",
-      "sha256": "1c200664c9a57418455c4972cd4815a839b9cbda36f6afa61ab0c51bc0a5d838",
+      "sha256": "27c02fcf6f9484bd3fac75a8fec36fa7a1ec071d17e6e493a2b8b08aa2643be4",
       "source": "original work for order 16794 (this delivery)"
     },
     {
@@ -760,11 +760,11 @@
     },
     {
       "author": "AlpineForge delivery",
-      "bytes": 6028,
+      "bytes": 6034,
       "generated_by": "written for this task",
       "license": "CC-BY-4.0",
       "path": "plan/checkpoints.jsonl",
-      "sha256": "e5ed029f29a9ad106bb66fd8e277b8524ac9a5478f47607f65df77bf6e73d22f",
+      "sha256": "eb6f9d46c1101654c858c6ad42743f32e6b684e2534cdd480c8cf22282245909",
       "source": "original work for order 16794 (this delivery)"
     },
     {
@@ -778,20 +778,20 @@
     },
     {
       "author": "AlpineForge delivery",
-      "bytes": 5693,
+      "bytes": 5948,
       "generated_by": "written for this task",
       "license": "CC-BY-4.0",
       "path": "plan/milestones.md",
-      "sha256": "f909d70926e868bd9661d4cb8b48ed75122ff1bf1d8286bfba65e6ceb0f5daa8",
+      "sha256": "200f8fe90acb3cffdf3f3f3ffd942dde532e5afed6b7bc276a493b356292a679",
       "source": "original work for order 16794 (this delivery)"
     },
     {
       "author": "AlpineForge delivery",
-      "bytes": 6530,
+      "bytes": 7642,
       "generated_by": "written for this task",
       "license": "CC-BY-4.0",
       "path": "README.md",
-      "sha256": "3a6d478faf5e19d190f50036b8a18a447438a4360cd69386dae28235e8654d35",
+      "sha256": "75c413d02c6f6188fea424b6b59177a8ce94e03bb36209eee16b6ee1913938d3",
       "source": "original work for order 16794 (this delivery)"
     },
     {
@@ -1309,11 +1309,11 @@
     },
     {
       "author": "AlpineForge delivery",
-      "bytes": 324,
+      "bytes": 986,
       "generated_by": "written/generated for this task",
       "license": "MIT",
       "path": "solution/solve.sh",
-      "sha256": "7c2179939bfa1ce1f7d192a61fd060b1e44c8fe1ea24a033cd6a65ad4ad7c553",
+      "sha256": "a4eb451ae5a047980bcb38e37e3abbc6e3683432ed913ae0320729f7266451de",
       "source": "original work for order 16794 (this delivery)"
     },
     {
@@ -1498,11 +1498,11 @@
     },
     {
       "author": "AlpineForge delivery",
-      "bytes": 2393,
+      "bytes": 4708,
       "generated_by": "written/generated for this task",
       "license": "MIT",
       "path": "tools/common.py",
-      "sha256": "1a264aab7b30cd52aecd7d1892ecd79b03df2e193279ba907c1874c05c2495ae",
+      "sha256": "45e1c422499bc351366b87d8c024f10b2bc962927db9a408a89c05bd67c4178f",
       "source": "original work for order 16794 (this delivery)"
     },
     {
@@ -1516,11 +1516,11 @@
     },
     {
       "author": "AlpineForge delivery",
-      "bytes": 3229,
+      "bytes": 3695,
       "generated_by": "written/generated for this task",
       "license": "MIT",
       "path": "tools/grade_matrix.py",
-      "sha256": "c1e81f6b7c83238f16f116d44a0052fde687cf17be069a040c6dfb8fa32da905",
+      "sha256": "6ba6457cd4611b142648d04e85c8fb424fa10b68b402b8707f9bde57b0092498",
       "source": "original work for order 16794 (this delivery)"
     },
     {
@@ -1552,11 +1552,11 @@
     },
     {
       "author": "AlpineForge delivery",
-      "bytes": 4843,
+      "bytes": 5006,
       "generated_by": "written/generated for this task",
       "license": "MIT",
       "path": "tools/run_mutants.py",
-      "sha256": "ecc53081ff4b4ed6ba69babb4363b844dc7c03dfaac209583093b329101ad255",
+      "sha256": "9a7319e81db3d4a661f1d6e65c12329a477fb865f34de8069c33a04c6cf8ba77",
       "source": "original work for order 16794 (this delivery)"
     },
     {
@@ -1587,7 +1587,7 @@
       "source": "original work for order 16794 (this delivery)"
     }
   ],
-  "generated_at": "2026-12-28T12:44:34Z",
+  "generated_at": "2026-12-28T14:10:28Z",
   "hash_policy": "text files are hashed with CRLF normalized to LF; binary files (wheels, static PHP, images, archives) are hashed raw",
   "license_summary": "Original code MIT; docs/data/evidence CC BY 4.0; third-party components keep upstream licenses",
   "project": "QuaySlot migration Harbor task environment (order 16794)",

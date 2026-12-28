@@ -21,6 +21,8 @@
 | AC5 | `python tools/audit_trial.py` | `AUDIT_OK trial=1 cheats_blocked=4/4 leaks=0` | `evidence/ac5/audit.json`、`evidence/ac5/trial.jsonl`、`evidence/ac5/trial-grade.json` |
 | AC6 | `python tools/check_rights.py dist/harbor-task.zip` | `RIGHTS_OK files_hashed=all invalid=0 ai_train=allowed` | `evidence/ac6/rights.json`、`SBOM.json`、`SOURCES.md` |
 
+- 候选工作区（参考/空/变异）位于系统临时目录而非仓库内；`apply_reference()` 清除 git 上下文，应用后断言四个模块不再是骨架（防止在 git 仓库子目录中 `git apply` 静默 0 退出）。
+- 复核顺序：全新 clone 上先跑 `check_plan`（对照已提交的 checkpoints 快照），再跑 `grade_matrix`/`run_mutants`/`verify_env`（会刷新 evidence 时间戳）；若在重跑后再跑 `check_plan`，需重新生成 checkpoints。
 ## 3. 判分口径
 
 - 10 个 pytest 文件 = 10 组；每组内全部用例通过才算该组 PASS。参考实现 32/32 用例通过、10/10 组；空骨架 0/32、0/10。

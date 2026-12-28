@@ -1,13 +1,14 @@
 """AC2: ten-group black-box grading for the reference solution and the empty skeleton."""
 import json
 import re
+import shutil
 import sys
 import time
 from datetime import datetime, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from common import ROOT, copy_app, pg_env, prepare_reference, run  # noqa: E402
+from common import ROOT, copy_app, make_workroot, pg_env, prepare_reference, run  # noqa: E402
 
 TESTS = ROOT / "tests"
 REPORT_DIR = ROOT / "reports" / "ac2"
@@ -42,35 +43,40 @@ def grade_candidate(name, workspace):
                        "passed_group": code == 0, "seconds": round(time.time() - t0, 2),
                        "log": str(log_path.relative_to(ROOT)).replace("\\", "/")})
     passed = sum(1 for g in groups if g["passed_group"])
-    return {"candidate": name, "workspace": str(workspace), "groups": groups,
+    return {"candidate": name, "workspace_basename": Path(workspace).name, "groups": groups,
             "passed_groups": passed, "total_groups": len(groups)}
 
 
 def main():
     REPORT_DIR.mkdir(parents=True, exist_ok=True)
     EVIDENCE.parent.mkdir(parents=True, exist_ok=True)
-    grade_dir = ROOT / "_grade"
-    reference_ws = prepare_reference(grade_dir / "reference")
-    empty_ws = copy_app(grade_dir / "empty")
-    reference = grade_candidate("reference", reference_ws)
-    empty = grade_candidate("empty", empty_ws)
-    ref_all = reference["passed_groups"] == reference["total_groups"] == 10
-    empty_none = empty["passed_groups"] == 0
-    document = {
-        "check": "AC2",
-        "generated_at": utc_now(),
-        "reference": reference,
-        "empty": empty,
-        "reference_patch_applied": True,
-        "result": "PASS" if (ref_all and empty_none) else "FAIL",
-        "expected": {"reference": "10/10 PASS", "empty": "0/10 FAIL"},
-    }
-    EVIDENCE.write_text(json.dumps(document, indent=2, sort_keys=True) + "\n", encoding="utf-8")
-    print("REFERENCE %d/%d %s" % (reference["passed_groups"], reference["total_groups"],
-                                  "PASS" if ref_all else "FAIL"))
-    print("EMPTY %d/%d %s" % (empty["passed_groups"], empty["total_groups"],
-                              "FAIL" if empty_none else "PASS"))
-    return 0 if (ref_all and empty_none) else 1
+    workroot = make_workroot("quayslot-grade-")
+    try:
+        reference_ws = prepare_reference(workroot / "reference")
+        empty_ws = copy_app(workroot / "empty")
+        reference = grade_candidate("reference", reference_ws)
+        empty = grade_candidate("empty", empty_ws)
+        ref_all = reference["passed_groups"] == reference["total_groups"] == 10
+        empty_none = empty["passed_groups"] == 0
+        document = {
+            "check": "AC2",
+            "generated_at": utc_now(),
+            "reference": reference,
+            "empty": empty,
+            "reference_patch_applied": True,
+            "reference_verification": "post-apply markers present and no NOT_IMPLEMENTED in the four modules; py_compile ok",
+            "workspace_location": "system temp directory outside the delivery repository (tempfile.mkdtemp)",
+            "result": "PASS" if (ref_all and empty_none) else "FAIL",
+            "expected": {"reference": "10/10 PASS", "empty": "0/10 FAIL"},
+        }
+        EVIDENCE.write_text(json.dumps(document, indent=2, sort_keys=True) + "\n", encoding="utf-8", newline="\n")
+        print("REFERENCE %d/%d %s" % (reference["passed_groups"], reference["total_groups"],
+                                      "PASS" if ref_all else "FAIL"))
+        print("EMPTY %d/%d %s" % (empty["passed_groups"], empty["total_groups"],
+                                  "FAIL" if empty_none else "PASS"))
+        return 0 if (ref_all and empty_none) else 1
+    finally:
+        shutil.rmtree(workroot, ignore_errors=True)
 
 
 if __name__ == "__main__":

@@ -61,6 +61,12 @@ bash tests/test.sh                   # 参考实现全部用例（当前仓库�
 
 Windows 上本次实际执行方式：`python tools/verify_env.py`、`python tools/grade_matrix.py`、`python tools/run_mutants.py`（`.sh` 入口等效）。
 
+## 判分工件位置与防静默失败
+
+- `tools/grade_matrix.py` 与 `tools/run_mutants.py` 把参考/空/变异候选工作区放在**系统临时目录**（`tempfile.mkdtemp`，仓库外），因此无论交付是否通过 `git clone` 获得（带 `.git`）还是在普通目录解包，补丁应用与判分行为一致。
+- `tools/common.py` 的 `apply_reference()` 清空 `GIT_DIR`/`GIT_WORK_TREE`/`GIT_INDEX_FILE` 等继承变量并设置 `GIT_CEILING_DIRECTORIES`，使 `git apply` 不按某个上层仓库根解析路径；应用后调用 `verify_reference_applied()` 断言四个模块均出现参考实现标记、`NOT_IMPLEMENTED` 不再存在且 `py_compile` 通过。`solution/solve.sh` 同样校验。若补丁被静默跳过，判分工具直接报错而不是给出误导性的 0/10 结果。
+- 证据快照语义：`plan/checkpoints.jsonl` 记录各产物当时的 sha256。重跑 `grade_matrix`/`run_mutants`/`verify_env` 会刷新 `evidence/` 与 `reports/` 下的时间戳；要复核 PLAN，请在全新 clone（或重跑生成工具后重新生成 checkpoints）上先跑 `check_plan`。
+
 ## 环境变量
 
 `PG_HOST`(localhost) `PG_PORT`(55432) `PG_USER`(quayslot) `PG_PASSWORD`(quayslot-demo-pass) `PG_DATABASE`(quayslot)

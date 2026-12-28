@@ -8,7 +8,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from common import ROOT, pg_env, prepare_reference, run  # noqa: E402
+from common import ROOT, make_workroot, pg_env, prepare_reference, run  # noqa: E402
 from mutants import MUTANTS  # noqa: E402
 
 REPORT_DIR = ROOT / "reports" / "ac3"
@@ -24,12 +24,12 @@ def main():
     REPORT_DIR.mkdir(parents=True, exist_ok=True)
     EVIDENCE.parent.mkdir(parents=True, exist_ok=True)
     DIFF_DIR.mkdir(parents=True, exist_ok=True)
-    base = ROOT / "_mutants" / "_reference"
-    base.parent.mkdir(parents=True, exist_ok=True)
+    workroot = make_workroot("quayslot-mutants-")
+    base = workroot / "reference"
     prepare_reference(base)
     results = []
     for mutant in MUTANTS:
-        workspace = ROOT / "_mutants" / mutant["id"]
+        workspace = workroot / mutant["id"]
         if workspace.exists():
             shutil.rmtree(workspace)
         shutil.copytree(base, workspace)
@@ -78,12 +78,14 @@ def main():
     timeouts = sum(1 for r in results if r["result"] == "TIMEOUT")
     document = {
         "check": "AC3", "generated_at": utc_now(), "total": total, "killed": killed,
+        "workspace_location": "system temp directory outside the delivery repository (tempfile.mkdtemp)",
         "survived": survived, "baseline_invalid": invalid, "timeouts": timeouts,
         "result": "PASS" if (killed == total and total == 24 and survived == 0) else "FAIL",
         "method": "Each mutant is one textual semantic change applied to a clean reference workspace; it is py_compile checked, then the behaviour-relevant pytest groups run against freshly launched services with deterministic fixture resets.",
         "mutants": results,
     }
-    EVIDENCE.write_text(json.dumps(document, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    EVIDENCE.write_text(json.dumps(document, indent=2, sort_keys=True) + "\n", encoding="utf-8", newline="\n")
+    shutil.rmtree(workroot, ignore_errors=True)
     print("BASELINE_INVALID %d TIMEOUTS %d" % (invalid, timeouts))
     print("MUTANTS %d KILLED %d SURVIVED %d" % (total, killed, survived))
     return 0 if (killed == total and total == 24 and survived == 0) else 1
