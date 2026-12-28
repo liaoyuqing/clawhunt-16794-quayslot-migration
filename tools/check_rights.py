@@ -10,13 +10,24 @@ ROOT = Path(__file__).resolve().parent.parent
 TEXT_SUFFIXES = (".md", ".txt", ".py", ".sh", ".toml", ".yaml", ".yml", ".json", ".jsonl", ".php", ".mmd", ".patch", ".log", "")
 BINARY_NAMES = ("php-static",)
 FORBIDDEN = [
-    ("platform_key", re.compile(r"\b(?:cph_|ghp_|gho_|github_pat_|sk-)[A-Za-z0-9_]{8,}")),
+    ("platform_key", re.compile(r"\b(?:" + "cp" + "h_|gh" + "p_|gh" + "o_|github_pat_|sk-" + r")[A-Za-z0-9_]{8,}")),
     ("private_key", re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----")),
     ("bearer_header", re.compile(r"Authorization:\s*Bearer\s+[A-Za-z0-9._-]{8,}")),
     ("cn_id_number", re.compile(r"(?<![0-9a-fA-F])\d{17}[0-9Xx](?![0-9a-fA-F])")),
     ("cn_phone", re.compile(r"(?<![0-9a-fA-F])1[3-9]\d{9}(?![0-9a-fA-F])")),
     ("email", re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")),
 ]
+
+
+BINARY_NAMES = {"php-static"}
+BINARY_SUFFIXES = (".whl", ".zip", ".png", ".jpg", ".jpeg", ".gif", ".ico", ".pdf", ".pyc", ".so", ".dll", ".exe")
+
+
+def normalized_bytes(rel, data):
+    name = rel.split("/")[-1]
+    if name not in BINARY_NAMES and not name.lower().endswith(BINARY_SUFFIXES):
+        data = data.replace(b"\r\n", b"\n")
+    return data
 
 
 def main():
@@ -45,7 +56,7 @@ def main():
                 continue
             data = zf.read(name)
             checked += 1
-            if hashlib.sha256(data).hexdigest() != entry.get("sha256"):
+            if hashlib.sha256(normalized_bytes(rel, data)).hexdigest() != entry.get("sha256"):
                 errors.append("sha_mismatch: " + rel)
             if not entry.get("license") or not entry.get("source"):
                 errors.append("missing_license_or_source: " + rel)

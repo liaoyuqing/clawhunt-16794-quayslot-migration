@@ -12,6 +12,22 @@ EXPECTED_IDS = ["M0", "M1", "M2", "M3", "M4", "M5"]
 REQUIRED_EDGES = {("M0", "M1"), ("M1", "M2"), ("M2", "M3"), ("M3", "M4"), ("M4", "M5"), ("M1", "M3")}
 
 
+BINARY_NAMES = {"php-static"}
+BINARY_SUFFIXES = (".whl", ".zip", ".png", ".jpg", ".jpeg", ".gif", ".ico", ".pdf", ".pyc", ".so", ".dll", ".exe")
+
+
+def normalized_bytes(path):
+    """Text artifacts are hashed with CRLF normalized to LF so LF clones verify identically."""
+    data = path.read_bytes()
+    if path.name not in BINARY_NAMES and not path.name.lower().endswith(BINARY_SUFFIXES):
+        data = data.replace(b"\r\n", b"\n")
+    return data
+
+
+def file_digest(path):
+    return hashlib.sha256(normalized_bytes(path)).hexdigest()
+
+
 def parse_ts(value):
     if not isinstance(value, str):
         raise ValueError("timestamp must be a string")
@@ -72,7 +88,7 @@ def main():
             if not path.is_file():
                 errors.append("%s artifact missing: %s" % (cid, rel))
                 continue
-            digest = hashlib.sha256(path.read_bytes()).hexdigest()
+            digest = file_digest(path)
             if digest != artifact.get("sha256"):
                 errors.append("%s artifact hash drift: %s" % (cid, rel))
         nodes[cid] = list(cp["depends_on"])

@@ -8,7 +8,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 EXCLUDE_DIRS = {".git", "_grade", "_mutants", "_audit", "dist", "__pycache__", ".pytest_cache",
                 ".mypy_cache", ".ruff_cache"}
-EXCLUDE_FILES = {"SBOM.json"}
+EXCLUDE_FILES = {"SBOM.json", "evidence/ac6/rights.json"}
 
 WHEEL_LICENSES = {
     "fastapi": "MIT", "starlette": "BSD-3-Clause", "pydantic": "MIT", "pydantic_core": "MIT",
@@ -68,11 +68,22 @@ def classify(rel):
             "author": "AlpineForge delivery", "generated_by": "written/generated for this task"}
 
 
+BINARY_NAMES = {"php-static"}
+BINARY_SUFFIXES = (".whl", ".zip", ".png", ".jpg", ".jpeg", ".gif", ".ico", ".pdf", ".pyc", ".so", ".dll", ".exe")
+
+
+def file_digest(path):
+    data = path.read_bytes()
+    if path.name not in BINARY_NAMES and not path.name.lower().endswith(BINARY_SUFFIXES):
+        data = data.replace(b"\r\n", b"\n")
+    return hashlib.sha256(data).hexdigest()
+
+
 def main():
     files = []
     for rel, path in walk(ROOT):
         meta = classify(rel)
-        entry = {"path": rel, "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
+        entry = {"path": rel, "sha256": file_digest(path),
                  "bytes": path.stat().st_size}
         entry.update(meta)
         files.append(entry)
@@ -81,6 +92,7 @@ def main():
         "generated_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "project": "QuaySlot migration Harbor task environment (order 16794)",
         "ai_training_evaluation_allowed": True,
+        "hash_policy": "text files are hashed with CRLF normalized to LF; binary files (wheels, static PHP, images, archives) are hashed raw",
         "license_summary": "Original code MIT; docs/data/evidence CC BY 4.0; third-party components keep upstream licenses",
         "file_count": len(files),
         "files": files,
