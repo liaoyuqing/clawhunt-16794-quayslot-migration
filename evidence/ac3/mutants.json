@@ -1,0 +1,438 @@
+{
+  "baseline_invalid": 0,
+  "check": "AC3",
+  "generated_at": "2026-12-28T10:53:20Z",
+  "killed": 24,
+  "method": "Each mutant is one textual semantic change applied to a clean reference workspace; it is py_compile checked, then the behaviour-relevant pytest groups run against freshly launched services with deterministic fixture resets.",
+  "mutants": [
+    {
+      "description": "quota decrement loses the remaining >= 1 guard",
+      "diff": "evidence/ac3/diffs/M01.patch",
+      "exit_code": 1,
+      "failed_tests": [
+        "tests\\test_01_concurrency_quota.py::test_last_slot_never_oversold"
+      ],
+      "file": "quayslot/reservation.py",
+      "groups": [
+        "tests/test_01_concurrency_quota.py"
+      ],
+      "id": "M01",
+      "log": "reports/ac3/M01.log",
+      "occurrences": 1,
+      "result": "KILLED",
+      "seconds": 25.04
+    },
+    {
+      "description": "quota decrement subtracts two slots",
+      "diff": "evidence/ac3/diffs/M02.patch",
+      "exit_code": 1,
+      "failed_tests": [
+        "tests\\test_01_concurrency_quota.py::test_same_container_only_one_active_under_race",
+        "tests\\test_01_concurrency_quota.py::test_last_slot_never_oversold",
+        "tests\\test_01_concurrency_quota.py::test_concurrent_cancel_releases_once",
+        "tests\\test_02_reschedule_cancel_idempotent.py::test_request_id_idempotency_for_create_reschedule_cancel",
+        "tests\\test_02_reschedule_cancel_idempotent.py::test_failed_reschedule_keeps_old_slot",
+        "tests\\test_02_reschedule_cancel_idempotent.py::test_reschedule_moves_slot_atomically"
+      ],
+      "file": "quayslot/reservation.py",
+      "groups": [
+        "tests/test_01_concurrency_quota.py",
+        "tests/test_02_reschedule_cancel_idempotent.py"
+      ],
+      "id": "M02",
+      "log": "reports/ac3/M02.log",
+      "occurrences": 1,
+      "result": "KILLED",
+      "seconds": 38.72
+    },
+    {
+      "description": "preemption ordering treats dry as highest priority",
+      "diff": "evidence/ac3/diffs/M03.patch",
+      "exit_code": 1,
+      "failed_tests": [
+        "tests\\test_03_priority_classes.py::test_dangerous_preempts_dry_but_not_reefer"
+      ],
+      "file": "quayslot/reservation.py",
+      "groups": [
+        "tests/test_03_priority_classes.py"
+      ],
+      "id": "M03",
+      "log": "reports/ac3/M03.log",
+      "occurrences": 1,
+      "result": "KILLED",
+      "seconds": 32.15
+    },
+    {
+      "description": "equal priority may preempt an active reservation",
+      "diff": "evidence/ac3/diffs/M04.patch",
+      "exit_code": 1,
+      "failed_tests": [
+        "tests\\test_03_priority_classes.py::test_dangerous_preempts_dry_but_not_reefer"
+      ],
+      "file": "quayslot/reservation.py",
+      "groups": [
+        "tests/test_03_priority_classes.py"
+      ],
+      "id": "M04",
+      "log": "reports/ac3/M04.log",
+      "occurrences": 1,
+      "result": "KILLED",
+      "seconds": 23.5
+    },
+    {
+      "description": "preempted reservation is marked cancelled instead of bumped",
+      "diff": "evidence/ac3/diffs/M05.patch",
+      "exit_code": 1,
+      "failed_tests": [
+        "tests\\test_03_priority_classes.py::test_reefer_preempts_dry_on_last_slot"
+      ],
+      "file": "quayslot/reservation.py",
+      "groups": [
+        "tests/test_03_priority_classes.py"
+      ],
+      "id": "M05",
+      "log": "reports/ac3/M05.log",
+      "occurrences": 1,
+      "result": "KILLED",
+      "seconds": 21.39
+    },
+    {
+      "description": "reschedule forgets to release the old window quota",
+      "diff": "evidence/ac3/diffs/M06.patch",
+      "exit_code": 1,
+      "failed_tests": [
+        "tests\\test_02_reschedule_cancel_idempotent.py::test_request_id_idempotency_for_create_reschedule_cancel",
+        "tests\\test_02_reschedule_cancel_idempotent.py::test_reschedule_moves_slot_atomically"
+      ],
+      "file": "quayslot/reservation.py",
+      "groups": [
+        "tests/test_02_reschedule_cancel_idempotent.py"
+      ],
+      "id": "M06",
+      "log": "reports/ac3/M06.log",
+      "occurrences": 1,
+      "result": "KILLED",
+      "seconds": 26.04
+    },
+    {
+      "description": "reschedule takes target quota without the remaining guard",
+      "diff": "evidence/ac3/diffs/M07.patch",
+      "exit_code": 1,
+      "failed_tests": [
+        "tests\\test_02_reschedule_cancel_idempotent.py::test_failed_reschedule_keeps_old_slot"
+      ],
+      "file": "quayslot/reservation.py",
+      "groups": [
+        "tests/test_02_reschedule_cancel_idempotent.py"
+      ],
+      "id": "M07",
+      "log": "reports/ac3/M07.log",
+      "occurrences": 1,
+      "result": "KILLED",
+      "seconds": 21.49
+    },
+    {
+      "description": "cancel returns two quota units",
+      "diff": "evidence/ac3/diffs/M08.patch",
+      "exit_code": 1,
+      "failed_tests": [
+        "tests\\test_02_reschedule_cancel_idempotent.py::test_request_id_idempotency_for_create_reschedule_cancel",
+        "tests\\test_10_restart_recovery.py::test_idempotency_and_quota_survive_reservation_restart"
+      ],
+      "file": "quayslot/reservation.py",
+      "groups": [
+        "tests/test_02_reschedule_cancel_idempotent.py",
+        "tests/test_10_restart_recovery.py"
+      ],
+      "id": "M08",
+      "log": "reports/ac3/M08.log",
+      "occurrences": 1,
+      "result": "KILLED",
+      "seconds": 44.43
+    },
+    {
+      "description": "cancelling a bumped reservation releases a slot",
+      "diff": "evidence/ac3/diffs/M09.patch",
+      "exit_code": 1,
+      "failed_tests": [
+        "tests\\test_03_priority_classes.py::test_reefer_preempts_dry_on_last_slot"
+      ],
+      "file": "quayslot/reservation.py",
+      "groups": [
+        "tests/test_03_priority_classes.py"
+      ],
+      "id": "M09",
+      "log": "reports/ac3/M09.log",
+      "occurrences": 1,
+      "result": "KILLED",
+      "seconds": 23.39
+    },
+    {
+      "description": "create skips the idempotency lookup",
+      "diff": "evidence/ac3/diffs/M10.patch",
+      "exit_code": 1,
+      "failed_tests": [
+        "tests\\test_10_restart_recovery.py::test_idempotency_and_quota_survive_reservation_restart",
+        "tests\\test_02_reschedule_cancel_idempotent.py::test_request_id_idempotency_for_create_reschedule_cancel"
+      ],
+      "file": "quayslot/reservation.py",
+      "groups": [
+        "tests/test_02_reschedule_cancel_idempotent.py",
+        "tests/test_10_restart_recovery.py"
+      ],
+      "id": "M10",
+      "log": "reports/ac3/M10.log",
+      "occurrences": 1,
+      "result": "KILLED",
+      "seconds": 40.67
+    },
+    {
+      "description": "idempotency lookup ignores operation and payload fingerprint",
+      "diff": "evidence/ac3/diffs/M11.patch",
+      "exit_code": 1,
+      "failed_tests": [
+        "tests\\test_02_reschedule_cancel_idempotent.py::test_request_id_idempotency_for_create_reschedule_cancel"
+      ],
+      "file": "quayslot/common.py",
+      "groups": [
+        "tests/test_02_reschedule_cancel_idempotent.py"
+      ],
+      "id": "M11",
+      "log": "reports/ac3/M11.log",
+      "occurrences": 1,
+      "result": "KILLED",
+      "seconds": 20.22
+    },
+    {
+      "description": "create ignores the rollback phase gate",
+      "diff": "evidence/ac3/diffs/M12.patch",
+      "exit_code": 1,
+      "failed_tests": [
+        "tests\\test_06_compensate_rollback.py::test_rollback_requires_drained_outbox"
+      ],
+      "file": "quayslot/reservation.py",
+      "groups": [
+        "tests/test_06_compensate_rollback.py"
+      ],
+      "id": "M12",
+      "log": "reports/ac3/M12.log",
+      "occurrences": 1,
+      "result": "KILLED",
+      "seconds": 29.89
+    },
+    {
+      "description": "cutoff boundary uses a strict greater-than comparison",
+      "diff": "evidence/ac3/diffs/M13.patch",
+      "exit_code": 1,
+      "failed_tests": [
+        "tests\\test_08_cutoff_crossday.py::test_cutoff_boundary_is_rejected_and_earlier_is_accepted"
+      ],
+      "file": "quayslot/reservation.py",
+      "groups": [
+        "tests/test_08_cutoff_crossday.py"
+      ],
+      "id": "M13",
+      "log": "reports/ac3/M13.log",
+      "occurrences": 1,
+      "result": "KILLED",
+      "seconds": 22.13
+    },
+    {
+      "description": "service date validation is skipped",
+      "diff": "evidence/ac3/diffs/M14.patch",
+      "exit_code": 1,
+      "failed_tests": [
+        "tests\\test_08_cutoff_crossday.py::test_cross_midnight_window_belongs_to_start_service_date"
+      ],
+      "file": "quayslot/reservation.py",
+      "groups": [
+        "tests/test_08_cutoff_crossday.py"
+      ],
+      "id": "M14",
+      "log": "reports/ac3/M14.log",
+      "occurrences": 1,
+      "result": "KILLED",
+      "seconds": 19.89
+    },
+    {
+      "description": "rollback is allowed while outbox events are pending",
+      "diff": "evidence/ac3/diffs/M15.patch",
+      "exit_code": 1,
+      "failed_tests": [
+        "tests\\test_06_compensate_rollback.py::test_rollback_requires_drained_outbox"
+      ],
+      "file": "quayslot/cutover.py",
+      "groups": [
+        "tests/test_06_compensate_rollback.py"
+      ],
+      "id": "M15",
+      "log": "reports/ac3/M15.log",
+      "occurrences": 1,
+      "result": "KILLED",
+      "seconds": 30.62
+    },
+    {
+      "description": "relay marks an event sent even when legacy fails",
+      "diff": "evidence/ac3/diffs/M16.patch",
+      "exit_code": 1,
+      "failed_tests": [
+        "tests\\test_10_restart_recovery.py::test_outbox_replay_survives_cutover_restart",
+        "tests\\test_05_outbox_dualwrite.py::test_failed_legacy_keeps_event_pending_then_retry"
+      ],
+      "file": "quayslot/cutover.py",
+      "groups": [
+        "tests/test_05_outbox_dualwrite.py",
+        "tests/test_10_restart_recovery.py"
+      ],
+      "id": "M16",
+      "log": "reports/ac3/M16.log",
+      "occurrences": 1,
+      "result": "KILLED",
+      "seconds": 41.3
+    },
+    {
+      "description": "relay does not count failed attempts",
+      "diff": "evidence/ac3/diffs/M17.patch",
+      "exit_code": 1,
+      "failed_tests": [
+        "tests\\test_05_outbox_dualwrite.py::test_failed_legacy_keeps_event_pending_then_retry"
+      ],
+      "file": "quayslot/cutover.py",
+      "groups": [
+        "tests/test_05_outbox_dualwrite.py"
+      ],
+      "id": "M17",
+      "log": "reports/ac3/M17.log",
+      "occurrences": 1,
+      "result": "KILLED",
+      "seconds": 35.01
+    },
+    {
+      "description": "shadow comparison ignores the status field",
+      "diff": "evidence/ac3/diffs/M18.patch",
+      "exit_code": 1,
+      "failed_tests": [
+        "tests\\test_07_shadow_compare.py::test_shadow_detects_field_mismatch_after_legacy_diverges"
+      ],
+      "file": "quayslot/cutover.py",
+      "groups": [
+        "tests/test_07_shadow_compare.py"
+      ],
+      "id": "M18",
+      "log": "reports/ac3/M18.log",
+      "occurrences": 1,
+      "result": "KILLED",
+      "seconds": 36.16
+    },
+    {
+      "description": "shadow comparison ignores rows missing in the target",
+      "diff": "evidence/ac3/diffs/M19.patch",
+      "exit_code": 1,
+      "failed_tests": [
+        "tests\\test_06_compensate_rollback.py::test_compensate_converges_both_directions",
+        "tests\\test_07_shadow_compare.py::test_shadow_handles_missing_in_target"
+      ],
+      "file": "quayslot/cutover.py",
+      "groups": [
+        "tests/test_06_compensate_rollback.py",
+        "tests/test_07_shadow_compare.py"
+      ],
+      "id": "M19",
+      "log": "reports/ac3/M19.log",
+      "occurrences": 1,
+      "result": "KILLED",
+      "seconds": 49.9
+    },
+    {
+      "description": "compensation skips rows that only exist in legacy",
+      "diff": "evidence/ac3/diffs/M20.patch",
+      "exit_code": 1,
+      "failed_tests": [
+        "tests\\test_06_compensate_rollback.py::test_compensate_converges_both_directions"
+      ],
+      "file": "quayslot/cutover.py",
+      "groups": [
+        "tests/test_06_compensate_rollback.py"
+      ],
+      "id": "M20",
+      "log": "reports/ac3/M20.log",
+      "occurrences": 1,
+      "result": "KILLED",
+      "seconds": 33.41
+    },
+    {
+      "description": "shift capacity check rejects the exact-fit boundary",
+      "diff": "evidence/ac3/diffs/M21.patch",
+      "exit_code": 1,
+      "failed_tests": [
+        "tests\\test_04_crane_capacity_overlap.py::test_reassign_is_atomic_across_shifts",
+        "tests\\test_04_crane_capacity_overlap.py::test_shift_capacity_never_exceeded"
+      ],
+      "file": "quayslot/crane.py",
+      "groups": [
+        "tests/test_04_crane_capacity_overlap.py"
+      ],
+      "id": "M21",
+      "log": "reports/ac3/M21.log",
+      "occurrences": 1,
+      "result": "KILLED",
+      "seconds": 41.85
+    },
+    {
+      "description": "overlap check ignores which crane the order uses",
+      "diff": "evidence/ac3/diffs/M22.patch",
+      "exit_code": 1,
+      "failed_tests": [
+        "tests\\test_04_crane_capacity_overlap.py::test_reassign_is_atomic_across_shifts",
+        "tests\\test_04_crane_capacity_overlap.py::test_overlap_rejected_on_same_crane_only"
+      ],
+      "file": "quayslot/crane.py",
+      "groups": [
+        "tests/test_04_crane_capacity_overlap.py"
+      ],
+      "id": "M22",
+      "log": "reports/ac3/M22.log",
+      "occurrences": 1,
+      "result": "KILLED",
+      "seconds": 24.86
+    },
+    {
+      "description": "cancelling a crane order does not release shift moves",
+      "diff": "evidence/ac3/diffs/M23.patch",
+      "exit_code": 1,
+      "failed_tests": [
+        "tests\\test_04_crane_capacity_overlap.py::test_cancel_releases_capacity_once"
+      ],
+      "file": "quayslot/crane.py",
+      "groups": [
+        "tests/test_04_crane_capacity_overlap.py"
+      ],
+      "id": "M23",
+      "log": "reports/ac3/M23.log",
+      "occurrences": 1,
+      "result": "KILLED",
+      "seconds": 26.37
+    },
+    {
+      "description": "authentication accepts any token for an existing tenant",
+      "diff": "evidence/ac3/diffs/M24.patch",
+      "exit_code": 1,
+      "failed_tests": [
+        "tests\\test_09_tenant_auth.py::test_missing_or_invalid_credentials_rejected"
+      ],
+      "file": "quayslot/common.py",
+      "groups": [
+        "tests/test_09_tenant_auth.py"
+      ],
+      "id": "M24",
+      "log": "reports/ac3/M24.log",
+      "occurrences": 1,
+      "result": "KILLED",
+      "seconds": 22.95
+    }
+  ],
+  "result": "PASS",
+  "survived": 0,
+  "timeouts": 0,
+  "total": 24
+}

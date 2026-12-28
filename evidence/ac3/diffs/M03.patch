@@ -1,0 +1,11 @@
+--- a/quayslot/reservation.py
++++ b/quayslot/reservation.py
+@@ -104,7 +104,7 @@
+                 if dec is None:
+                     low = conn.execute(
+                         text("SELECT reservation_id, cargo_class FROM reservations WHERE window_id = :w AND tenant_id = :t AND status = 'active' "
+-                             "ORDER BY CASE cargo_class WHEN 'dry' THEN 1 WHEN 'dangerous' THEN 2 ELSE 3 END ASC, seq DESC LIMIT 1"),
++                             "ORDER BY CASE cargo_class WHEN 'dry' THEN 3 WHEN 'dangerous' THEN 2 ELSE 1 END ASC, seq DESC LIMIT 1"),
+                         {"w": window_id, "t": tenant_id},
+                     ).mappings().first()
+                     if low is None or CLASS_PRIORITY[cargo_class] <= CLASS_PRIORITY[low["cargo_class"]]:

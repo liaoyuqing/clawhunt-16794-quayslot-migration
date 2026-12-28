@@ -1,0 +1,3 @@
+F..                                                                      [100%]
+=========================== short test summary info ===========================
+FAILED tests\test_03_priority_classes.py::test_reefer_preempts_dry_on_last_slot

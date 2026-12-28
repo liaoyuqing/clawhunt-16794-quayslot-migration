@@ -1,0 +1,4 @@
+F.F                                                                      [100%]
+=========================== short test summary info ===========================
+FAILED tests\test_02_reschedule_cancel_idempotent.py::test_request_id_idempotency_for_create_reschedule_cancel
+FAILED tests\test_02_reschedule_cancel_idempotent.py::test_reschedule_moves_slot_atomically

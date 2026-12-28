@@ -1,0 +1,11 @@
+--- a/quayslot/reservation.py
++++ b/quayslot/reservation.py
+@@ -97,7 +97,7 @@
+                     raise ApiError(409, "ACTIVE_RESERVATION_EXISTS", "container already has an active reservation")
+                 now = now_utc()
+                 dec = conn.execute(
+-                    text("UPDATE quota SET remaining = remaining - 1 WHERE window_id = :w AND tenant_id = :t AND remaining >= 1 RETURNING remaining"),
++                    text("UPDATE quota SET remaining = remaining - 1 WHERE window_id = :w AND tenant_id = :t RETURNING remaining"),
+                     {"w": window_id, "t": tenant_id},
+                 ).first()
+                 bumped = []

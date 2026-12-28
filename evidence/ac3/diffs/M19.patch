@@ -1,0 +1,11 @@
+--- a/quayslot/cutover.py
++++ b/quayslot/cutover.py
+@@ -185,7 +185,7 @@
+         if t is not None and l is None:
+             mismatches.append({"reservation_id": rid, "kind": "missing_in_legacy"})
+             continue
+-        if l is not None and t is None:
++        if False and l is not None and t is None:
+             mismatches.append({"reservation_id": rid, "kind": "missing_in_target"})
+             continue
+         for field in COMPARE_FIELDS:

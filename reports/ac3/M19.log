@@ -1,0 +1,4 @@
+..F.F..                                                                  [100%]
+=========================== short test summary info ===========================
+FAILED tests\test_06_compensate_rollback.py::test_compensate_converges_both_directions
+FAILED tests\test_07_shadow_compare.py::test_shadow_handles_missing_in_target

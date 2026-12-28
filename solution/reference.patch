@@ -1,0 +1,1050 @@
+diff --git a/quayslot/crane.py b/quayslot/crane.py
+index c651cdc..1864bd9 100644
+--- a/quayslot/crane.py
++++ b/quayslot/crane.py
+@@ -1,40 +1,265 @@
+-"""Crane service skeleton. Implement shift capacity, overlap and reassignment."""
++"""Crane service: shift capacity and overlap-safe work orders."""
++import hashlib
++from datetime import datetime, timezone
++
+ from fastapi import Body, Header
+-from .common import ApiError, create_app
++from fastapi.responses import JSONResponse
++from sqlalchemy import text
++
++from .common import ApiError, auth_tenant, create_app, emit_outbox, fingerprint, get_phase, idem_lookup, idem_store, iso, require_fields
++from .config import now_utc
++from .db import get_engine
+ 
+ app = create_app("crane")
+ 
+ 
+-def _todo():
+-    raise ApiError(501, "NOT_IMPLEMENTED", "crane workflow is not implemented")
++def _parse_dt(value):
++    if not isinstance(value, str):
++        raise ApiError(400, "INVALID_TIMESTAMP", "timestamps must be ISO-8601 strings")
++    try:
++        dt = datetime.fromisoformat(value.replace("Z", "+00:00"))
++    except ValueError:
++        raise ApiError(400, "INVALID_TIMESTAMP", "timestamps must be ISO-8601 strings")
++    if dt.tzinfo is None:
++        raise ApiError(400, "INVALID_TIMESTAMP", "timestamps must include a timezone")
++    return dt.astimezone(timezone.utc)
++
++
++def _order_payload(conn, order_id):
++    row = conn.execute(
++        text("SELECT order_id, tenant_id, crane_id, shift_id, reservation_id, starts_at, ends_at, moves, status FROM crane_orders WHERE order_id = :o"),
++        {"o": order_id},
++    ).mappings().first()
++    return {
++        "order_id": row["order_id"], "tenant_id": row["tenant_id"], "crane_id": row["crane_id"],
++        "shift_id": row["shift_id"], "reservation_id": row["reservation_id"],
++        "starts_at": iso(row["starts_at"]), "ends_at": iso(row["ends_at"]),
++        "moves": int(row["moves"]), "status": row["status"],
++    }
++
++
++def _get_shift(conn, tenant_id, shift_id):
++    row = conn.execute(
++        text("SELECT shift_id, tenant_id, crane_id, service_date, shift_code, capacity_moves, used_moves "
++             "FROM crane_shifts WHERE shift_id = :s AND tenant_id = :t"),
++        {"s": shift_id, "t": tenant_id},
++    ).mappings().first()
++    if row is None:
++        raise ApiError(404, "SHIFT_NOT_FOUND", "crane shift does not exist for this tenant")
++    return row
+ 
+ 
+ @app.get("/shifts")
+ def list_shifts(x_tenant_id: str | None = Header(default=None), x_tenant_token: str | None = Header(default=None)):
+-    _todo()
++    engine = get_engine()
++    with engine.connect() as conn:
++        tenant_id = auth_tenant(conn, x_tenant_id, x_tenant_token)
++        rows = conn.execute(
++            text("SELECT shift_id, crane_id, service_date, shift_code, capacity_moves, used_moves FROM crane_shifts WHERE tenant_id = :t ORDER BY shift_id"),
++            {"t": tenant_id},
++        ).mappings().all()
++        return {"shifts": [{"shift_id": r["shift_id"], "crane_id": r["crane_id"], "service_date": str(r["service_date"]),
++                            "shift_code": r["shift_code"], "capacity_moves": int(r["capacity_moves"]),
++                            "used_moves": int(r["used_moves"])} for r in rows]}
+ 
+ 
+ @app.get("/crane-orders")
+ def list_orders(x_tenant_id: str | None = Header(default=None), x_tenant_token: str | None = Header(default=None)):
+-    _todo()
++    engine = get_engine()
++    with engine.connect() as conn:
++        tenant_id = auth_tenant(conn, x_tenant_id, x_tenant_token)
++        rows = conn.execute(
++            text("SELECT order_id, crane_id, shift_id, reservation_id, starts_at, ends_at, moves, status FROM crane_orders WHERE tenant_id = :t ORDER BY created_at, order_id"),
++            {"t": tenant_id},
++        ).mappings().all()
++        return {"orders": [{"order_id": r["order_id"], "crane_id": r["crane_id"], "shift_id": r["shift_id"],
++                            "reservation_id": r["reservation_id"], "starts_at": iso(r["starts_at"]), "ends_at": iso(r["ends_at"]),
++                            "moves": int(r["moves"]), "status": r["status"]} for r in rows]}
+ 
+ 
+ @app.post("/crane-orders")
+ def create_order(payload: dict = Body(...), x_tenant_id: str | None = Header(default=None),
+                  x_tenant_token: str | None = Header(default=None)):
+-    _todo()
++    require_fields(payload, ["request_id", "reservation_id", "crane_id", "shift_id", "starts_at", "ends_at", "moves"])
++    request_id = str(payload["request_id"])
++    reservation_id = str(payload["reservation_id"])
++    crane_id = str(payload["crane_id"])
++    shift_id = str(payload["shift_id"])
++    starts_at = _parse_dt(payload["starts_at"])
++    ends_at = _parse_dt(payload["ends_at"])
++    if ends_at <= starts_at:
++        raise ApiError(400, "INVALID_INTERVAL", "ends_at must be after starts_at")
++    try:
++        moves = int(payload["moves"])
++    except (TypeError, ValueError):
++        raise ApiError(400, "INVALID_MOVES", "moves must be a positive integer")
++    if moves < 1:
++        raise ApiError(400, "INVALID_MOVES", "moves must be a positive integer")
++    engine = get_engine()
++    with engine.begin() as conn:
++        tenant_id = auth_tenant(conn, x_tenant_id, x_tenant_token)
++        fp = fingerprint("crane_order", tenant_id, reservation_id, crane_id, shift_id, iso(starts_at), iso(ends_at), moves)
++        hit = idem_lookup(conn, request_id, "crane_order", fp)
++        if hit is not None:
++            return JSONResponse(status_code=hit["status_code"], content=dict(hit["body"], replayed=True))
++        if get_phase(conn) == "rollback":
++            raise ApiError(409, "PHASE_ROLLBACK", "target writes are disabled while legacy is primary")
++        res = conn.execute(
++            text("SELECT reservation_id, status, service_date FROM reservations WHERE reservation_id = :r AND tenant_id = :t"),
++            {"r": reservation_id, "t": tenant_id},
++        ).mappings().first()
++        if res is None:
++            raise ApiError(404, "RESERVATION_NOT_FOUND", "reservation not found for this tenant")
++        if res["status"] != "active":
++            raise ApiError(409, "RESERVATION_NOT_ACTIVE", "crane orders require an active reservation")
++        shift = _get_shift(conn, tenant_id, shift_id)
++        if shift["crane_id"] != crane_id:
++            raise ApiError(409, "CRANE_SHIFT_MISMATCH", "shift does not belong to the requested crane")
++        if str(shift["service_date"]) != str(res["service_date"]):
++            raise ApiError(409, "SHIFT_DAY_MISMATCH", "shift service date does not match the reservation service date")
++        cap = conn.execute(
++            text("UPDATE crane_shifts SET used_moves = used_moves + :m WHERE shift_id = :s AND tenant_id = :t AND used_moves + :m <= capacity_moves RETURNING used_moves"),
++            {"m": moves, "s": shift_id, "t": tenant_id},
++        ).first()
++        if cap is None:
++            raise ApiError(409, "SHIFT_CAPACITY", "shift move capacity would be exceeded")
++        conn.execute(text("SELECT pg_advisory_xact_lock(hashtext(:c))"), {"c": tenant_id + ":" + crane_id})
++        overlap = conn.execute(
++            text("SELECT order_id FROM crane_orders WHERE tenant_id = :t AND crane_id = :c AND status = 'active' "
++                 "AND starts_at < :end AND ends_at > :start LIMIT 1"),
++            {"t": tenant_id, "c": crane_id, "start": starts_at, "end": ends_at},
++        ).first()
++        if overlap is not None:
++            raise ApiError(409, "CRANE_OVERLAP", "order overlaps an active order on this crane")
++        order_id = "ord-" + hashlib.sha256(f"{tenant_id}|{request_id}".encode("utf-8")).hexdigest()[:12]
++        now = now_utc()
++        conn.execute(
++            text("INSERT INTO crane_orders(order_id, tenant_id, crane_id, shift_id, reservation_id, starts_at, ends_at, moves, status, request_id, created_at, updated_at) "
++                 "VALUES (:o, :t, :c, :s, :res, :start, :end, :m, 'active', :req, :now, :now)"),
++            {"o": order_id, "t": tenant_id, "c": crane_id, "s": shift_id, "res": reservation_id,
++             "start": starts_at, "end": ends_at, "m": moves, "req": request_id, "now": now},
++        )
++        body = {"order_id": order_id, "request_id": request_id, "tenant_id": tenant_id, "reservation_id": reservation_id,
++                "crane_id": crane_id, "shift_id": shift_id, "starts_at": iso(starts_at), "ends_at": iso(ends_at),
++                "moves": moves, "status": "active", "shift_used_moves": int(cap[0])}
++        emit_outbox(conn, tenant_id, "crane_order", _order_payload(conn, order_id), request_id, now=now)
++        idem_store(conn, request_id, tenant_id, "crane_order", fp, 201, body, now)
++        return JSONResponse(status_code=201, content=body)
+ 
+ 
+ @app.post("/crane-orders/{order_id}/cancel")
+ def cancel_order(order_id: str, payload: dict = Body(...), x_tenant_id: str | None = Header(default=None),
+                  x_tenant_token: str | None = Header(default=None)):
+-    _todo()
++    require_fields(payload, ["request_id"])
++    request_id = str(payload["request_id"])
++    engine = get_engine()
++    with engine.begin() as conn:
++        tenant_id = auth_tenant(conn, x_tenant_id, x_tenant_token)
++        fp = fingerprint("crane_cancel", tenant_id, order_id)
++        hit = idem_lookup(conn, request_id, "crane_cancel", fp)
++        if hit is not None:
++            return JSONResponse(status_code=hit["status_code"], content=dict(hit["body"], replayed=True))
++        if get_phase(conn) == "rollback":
++            raise ApiError(409, "PHASE_ROLLBACK", "target writes are disabled while legacy is primary")
++        order = conn.execute(
++            text("SELECT order_id, shift_id, moves, status FROM crane_orders WHERE order_id = :o AND tenant_id = :t FOR UPDATE"),
++            {"o": order_id, "t": tenant_id},
++        ).mappings().first()
++        if order is None:
++            raise ApiError(404, "ORDER_NOT_FOUND", "crane order not found")
++        now = now_utc()
++        released = False
++        new_status = order["status"]
++        if order["status"] == "active":
++            conn.execute(
++                text("UPDATE crane_orders SET status = 'cancelled', updated_at = :now WHERE order_id = :o"),
++                {"now": now, "o": order_id},
++            )
++            conn.execute(
++                text("UPDATE crane_shifts SET used_moves = GREATEST(used_moves - :m, 0) WHERE shift_id = :s AND tenant_id = :t"),
++                {"m": int(order["moves"]), "s": order["shift_id"], "t": tenant_id},
++            )
++            new_status = "cancelled"
++            released = True
++            emit_outbox(conn, tenant_id, "crane_cancel", _order_payload(conn, order_id), request_id, now=now)
++        used = conn.execute(
++            text("SELECT used_moves FROM crane_shifts WHERE shift_id = :s AND tenant_id = :t"),
++            {"s": order["shift_id"], "t": tenant_id},
++        ).scalar()
++        body = {"order_id": order_id, "request_id": request_id, "tenant_id": tenant_id, "status": new_status,
++                "released": released, "shift_used_moves": int(used)}
++        idem_store(conn, request_id, tenant_id, "crane_cancel", fp, 200, body, now)
++        return body
+ 
+ 
+ @app.post("/crane-orders/{order_id}/reassign")
+ def reassign_order(order_id: str, payload: dict = Body(...), x_tenant_id: str | None = Header(default=None),
+                    x_tenant_token: str | None = Header(default=None)):
+-    _todo()
++    require_fields(payload, ["request_id", "crane_id", "shift_id", "starts_at", "ends_at"])
++    request_id = str(payload["request_id"])
++    crane_id = str(payload["crane_id"])
++    shift_id = str(payload["shift_id"])
++    starts_at = _parse_dt(payload["starts_at"])
++    ends_at = _parse_dt(payload["ends_at"])
++    if ends_at <= starts_at:
++        raise ApiError(400, "INVALID_INTERVAL", "ends_at must be after starts_at")
++    engine = get_engine()
++    with engine.begin() as conn:
++        tenant_id = auth_tenant(conn, x_tenant_id, x_tenant_token)
++        fp = fingerprint("crane_reassign", tenant_id, order_id, crane_id, shift_id, iso(starts_at), iso(ends_at))
++        hit = idem_lookup(conn, request_id, "crane_reassign", fp)
++        if hit is not None:
++            return JSONResponse(status_code=hit["status_code"], content=dict(hit["body"], replayed=True))
++        if get_phase(conn) == "rollback":
++            raise ApiError(409, "PHASE_ROLLBACK", "target writes are disabled while legacy is primary")
++        order = conn.execute(
++            text("SELECT order_id, crane_id, shift_id, moves, status FROM crane_orders WHERE order_id = :o AND tenant_id = :t FOR UPDATE"),
++            {"o": order_id, "t": tenant_id},
++        ).mappings().first()
++        if order is None:
++            raise ApiError(404, "ORDER_NOT_FOUND", "crane order not found")
++        if order["status"] != "active":
++            raise ApiError(409, "ORDER_NOT_ACTIVE", "only active orders can be reassigned")
++        new_shift = _get_shift(conn, tenant_id, shift_id)
++        if new_shift["crane_id"] != crane_id:
++            raise ApiError(409, "CRANE_SHIFT_MISMATCH", "shift does not belong to the requested crane")
++        old_shift = _get_shift(conn, tenant_id, order["shift_id"])
++        if str(new_shift["service_date"]) != str(old_shift["service_date"]):
++            raise ApiError(409, "SHIFT_DAY_MISMATCH", "reassign must stay on the same service date")
++        moves = int(order["moves"])
++        old_moves = moves
++        cap = conn.execute(
++            text("UPDATE crane_shifts SET used_moves = used_moves + :m - CASE WHEN shift_id = :old THEN :om ELSE 0 END "
++                 "WHERE shift_id = :new AND tenant_id = :t "
++                 "AND used_moves + :m - CASE WHEN shift_id = :old THEN :om ELSE 0 END <= capacity_moves RETURNING used_moves"),
++            {"m": moves, "om": old_moves, "old": order["shift_id"], "new": shift_id, "t": tenant_id},
++        ).first()
++        if cap is None:
++            raise ApiError(409, "SHIFT_CAPACITY", "target shift move capacity would be exceeded")
++        if shift_id != order["shift_id"]:
++            conn.execute(
++                text("UPDATE crane_shifts SET used_moves = GREATEST(used_moves - :m, 0) WHERE shift_id = :s AND tenant_id = :t"),
++                {"m": old_moves, "s": order["shift_id"], "t": tenant_id},
++            )
++        conn.execute(text("SELECT pg_advisory_xact_lock(hashtext(:c))"), {"c": tenant_id + ":" + crane_id})
++        overlap = conn.execute(
++            text("SELECT order_id FROM crane_orders WHERE tenant_id = :t AND crane_id = :c AND status = 'active' "
++                 "AND order_id <> :o AND starts_at < :end AND ends_at > :start LIMIT 1"),
++            {"t": tenant_id, "c": crane_id, "o": order_id, "start": starts_at, "end": ends_at},
++        ).first()
++        if overlap is not None:
++            raise ApiError(409, "CRANE_OVERLAP", "order overlaps an active order on the target crane")
++        now = now_utc()
++        conn.execute(
++            text("UPDATE crane_orders SET crane_id = :c, shift_id = :s, starts_at = :start, ends_at = :end, updated_at = :now WHERE order_id = :o"),
++            {"c": crane_id, "s": shift_id, "start": starts_at, "end": ends_at, "now": now, "o": order_id},
++        )
++        body = {"order_id": order_id, "request_id": request_id, "tenant_id": tenant_id, "crane_id": crane_id,
++                "shift_id": shift_id, "starts_at": iso(starts_at), "ends_at": iso(ends_at), "moves": moves,
++                "status": "active", "shift_used_moves": int(cap[0])}
++        emit_outbox(conn, tenant_id, "crane_order", _order_payload(conn, order_id), request_id, now=now)
++        idem_store(conn, request_id, tenant_id, "crane_reassign", fp, 200, body, now)
++        return body
+ 
+ 
+ def main():
+diff --git a/quayslot/cutover.py b/quayslot/cutover.py
+index a94cae4..e3f4908 100644
+--- a/quayslot/cutover.py
++++ b/quayslot/cutover.py
+@@ -1,41 +1,293 @@
+-"""Cutover service skeleton. Implement relay, shadow, compensation and phases."""
++"""Cutover service: outbox relay, shadow comparison, compensation and phase control."""
++import hashlib
++
++import httpx
+ from fastapi import Body, Header
+-from .common import ApiError, create_app
++from fastapi.responses import JSONResponse
++from sqlalchemy import text
++
++from .common import (ApiError, auth_tenant, create_app, emit_outbox, fingerprint, get_phase,
++                     idem_lookup, idem_store, iso, require_fields)
++from .config import legacy_url, now_utc
++from .db import get_engine
+ 
+ app = create_app("cutover")
+ 
++COMPARE_FIELDS = ("container_no", "cargo_class", "window_id", "service_date", "status")
++ALLOWED_TRANSITIONS = {
++    "dual": {"cutover", "rollback"},
++    "cutover": {"rollback", "dual"},
++    "rollback": {"dual", "cutover"},
++}
++
++
++def _pending_count(conn):
++    return int(conn.execute(text("SELECT count(*) FROM outbox WHERE status = 'pending'")).scalar() or 0)
+ 
+-def _todo():
+-    raise ApiError(501, "NOT_IMPLEMENTED", "cutover workflow is not implemented")
++
++def _relay(limit=200):
++    engine = get_engine()
++    processed = 0
++    sent = 0
++    failed = 0
++    for _ in range(int(limit)):
++        with engine.connect() as conn:
++            ev = conn.execute(
++                text("SELECT id, event_id, tenant_id, op, payload, request_id FROM outbox WHERE status = 'pending' ORDER BY id LIMIT 1")
++            ).mappings().first()
++        if ev is None:
++            break
++        processed += 1
++        ok = False
++        err = None
++        try:
++            resp = httpx.post(
++                legacy_url() + "/legacy/events",
++                json={"event_id": ev["event_id"], "request_id": ev["request_id"], "op": ev["op"], "payload": ev["payload"]},
++                timeout=8.0,
++            )
++            ok = resp.status_code in (200, 201)
++            if not ok:
++                err = "legacy_status_" + str(resp.status_code)
++        except Exception as exc:
++            err = type(exc).__name__
++        with engine.begin() as conn:
++            if ok:
++                conn.execute(
++                    text("UPDATE outbox SET status = 'sent', attempts = attempts + 1, sent_at = :now, last_error = NULL WHERE id = :id AND status = 'pending'"),
++                    {"now": now_utc(), "id": ev["id"]},
++                )
++                sent += 1
++            else:
++                conn.execute(
++                    text("UPDATE outbox SET attempts = attempts + 1, last_error = :err WHERE id = :id AND status = 'pending'"),
++                    {"err": err, "id": ev["id"]},
++                )
++                failed += 1
++                break
++    with engine.connect() as conn:
++        pending = _pending_count(conn)
++    return {"processed": processed, "sent": sent, "failed": failed, "pending": pending}
+ 
+ 
+ @app.post("/outbox/relay")
+ def outbox_relay(payload: dict = Body(default={}), x_tenant_id: str | None = Header(default=None),
+                  x_tenant_token: str | None = Header(default=None)):
+-    _todo()
++    engine = get_engine()
++    with engine.connect() as conn:
++        auth_tenant(conn, x_tenant_id, x_tenant_token)
++    limit = 200
++    if isinstance(payload, dict) and payload.get("limit") is not None:
++        try:
++            limit = max(1, min(int(payload["limit"]), 1000))
++        except (TypeError, ValueError):
++            raise ApiError(400, "INVALID_LIMIT", "limit must be an integer")
++    return _relay(limit)
+ 
+ 
+ @app.get("/cutover/state")
+ def cutover_state(x_tenant_id: str | None = Header(default=None), x_tenant_token: str | None = Header(default=None)):
+-    _todo()
++    engine = get_engine()
++    with engine.connect() as conn:
++        auth_tenant(conn, x_tenant_id, x_tenant_token)
++        phase = get_phase(conn)
++        pending = _pending_count(conn)
++        row = conn.execute(text("SELECT changed_at, changed_by FROM cutover_state WHERE id = 1")).mappings().first()
++        return {"phase": phase, "pending_outbox": pending,
++                "changed_at": iso(row["changed_at"]) if row else None, "changed_by": row["changed_by"] if row else None}
+ 
+ 
+ @app.post("/cutover/phase")
+ def set_phase(payload: dict = Body(...), x_tenant_id: str | None = Header(default=None),
+               x_tenant_token: str | None = Header(default=None)):
+-    _todo()
++    require_fields(payload, ["request_id", "phase"])
++    request_id = str(payload["request_id"])
++    phase = str(payload["phase"])
++    if phase not in ("dual", "cutover", "rollback"):
++        raise ApiError(400, "INVALID_PHASE", "phase must be dual, cutover or rollback")
++    engine = get_engine()
++    with engine.begin() as conn:
++        tenant_id = auth_tenant(conn, x_tenant_id, x_tenant_token)
++        prev = conn.execute(
++            text("SELECT phase FROM cutover_transitions WHERE request_id = :r"), {"r": request_id}
++        ).mappings().first()
++        if prev is not None:
++            if prev["phase"] != phase:
++                raise ApiError(409, "IDEMPOTENCY_CONFLICT", "request_id was already used for another phase")
++            row = conn.execute(text("SELECT result_json FROM cutover_transitions WHERE request_id = :r"), {"r": request_id}).first()
++            stored = row[0]
++            if stored is not None:
++                return dict(stored, replayed=True)
++        state = conn.execute(text("SELECT phase FROM cutover_state WHERE id = 1 FOR UPDATE")).first()
++        current = state[0]
++        if phase == current:
++            raise ApiError(409, "SAME_PHASE", "cutover state is already in this phase")
++        if phase not in ALLOWED_TRANSITIONS[current]:
++            raise ApiError(409, "INVALID_TRANSITION", f"cannot move from {current} to {phase}")
++        pending_before = _pending_count(conn)
++        if phase == "rollback" and pending_before > 0:
++            raise ApiError(409, "OUTBOX_PENDING", "outbox must be drained before entering rollback")
++        now = now_utc()
++        conn.execute(
++            text("UPDATE cutover_state SET phase = :p, changed_at = :now, changed_by = :by WHERE id = 1"),
++            {"p": phase, "now": now, "by": request_id},
++        )
++        emit_outbox(conn, tenant_id, "phase_set", {"phase": phase}, request_id,
++                    event_id=f"phase:{request_id}:{phase}", now=now)
++        conn.execute(
++            text("INSERT INTO cutover_transitions(request_id, phase, previous_phase, result_json, created_at) "
++                 "VALUES (:r, :p, :prev, NULL, :now)"),
++            {"r": request_id, "p": phase, "prev": current, "now": now},
++        )
++    relay = _relay(50)
++    body = {"request_id": request_id, "phase": phase, "previous_phase": current,
++            "relayed": relay["sent"] > 0, "pending_outbox": relay["pending"]}
++    with engine.begin() as conn:
++        conn.execute(
++            text("UPDATE cutover_transitions SET result_json = CAST(:j AS jsonb) WHERE request_id = :r"),
++            {"j": __import__("json").dumps(body), "r": request_id},
++        )
++    return body
++
++
++def _target_rows(conn, tenant_id):
++    rows = conn.execute(
++        text("SELECT reservation_id, tenant_id, container_no, cargo_class, window_id, service_date, status "
++             "FROM reservations WHERE tenant_id = :t ORDER BY reservation_id"),
++        {"t": tenant_id},
++    ).mappings().all()
++    return [{
++        "reservation_id": r["reservation_id"], "tenant_id": r["tenant_id"], "container_no": r["container_no"],
++        "cargo_class": r["cargo_class"], "window_id": r["window_id"], "service_date": str(r["service_date"]),
++        "status": r["status"],
++    } for r in rows]
++
++
++def _legacy_rows(tenant_id):
++    try:
++        resp = httpx.get(legacy_url() + "/legacy/reservations", params={"tenant_id": tenant_id}, timeout=4.0)
++    except Exception as exc:
++        raise ApiError(502, "LEGACY_UNAVAILABLE", type(exc).__name__)
++    if resp.status_code != 200:
++        raise ApiError(502, "LEGACY_UNAVAILABLE", "legacy returned " + str(resp.status_code))
++    data = resp.json()
++    rows = data.get("reservations", [])
++    return sorted(rows, key=lambda r: r["reservation_id"])
++
++
++def _compare(target_rows, legacy_rows):
++    target = {r["reservation_id"]: r for r in target_rows}
++    legacy = {r["reservation_id"]: r for r in legacy_rows}
++    mismatches = []
++    for rid in sorted(set(target) | set(legacy)):
++        t = target.get(rid)
++        l = legacy.get(rid)
++        if t is not None and l is None:
++            mismatches.append({"reservation_id": rid, "kind": "missing_in_legacy"})
++            continue
++        if l is not None and t is None:
++            mismatches.append({"reservation_id": rid, "kind": "missing_in_target"})
++            continue
++        for field in COMPARE_FIELDS:
++            if str(t[field]) != str(l[field]):
++                mismatches.append({"reservation_id": rid, "kind": "field_mismatch", "field": field,
++                                   "target": str(t[field]), "legacy": str(l[field])})
++    return mismatches
++
++
++def _run_id(mode, request_id, tenant_id):
++    raw = f"{mode}|{tenant_id}|{request_id}".encode("utf-8")
++    return "run-" + hashlib.sha256(raw).hexdigest()[:12]
+ 
+ 
+ @app.post("/reconcile/shadow")
+ def shadow_compare(payload: dict = Body(...), x_tenant_id: str | None = Header(default=None),
+                    x_tenant_token: str | None = Header(default=None)):
+-    _todo()
++    require_fields(payload, ["request_id"])
++    request_id = str(payload["request_id"])
++    engine = get_engine()
++    with engine.begin() as conn:
++        tenant_id = auth_tenant(conn, x_tenant_id, x_tenant_token)
++        fp = fingerprint("shadow", tenant_id, request_id)
++        hit = idem_lookup(conn, request_id, "shadow", fp)
++        if hit is not None:
++            return JSONResponse(status_code=hit["status_code"], content=dict(hit["body"], replayed=True))
++        target_rows = _target_rows(conn, tenant_id)
++        legacy_rows = _legacy_rows(tenant_id)
++        mismatches = _compare(target_rows, legacy_rows)
++        run_id = _run_id("shadow", request_id, tenant_id)
++        now = now_utc()
++        conn.execute(
++            text("INSERT INTO reconcile_runs(run_id, tenant_id, mode, request_id, mismatches, compensated, created_at) "
++                 "VALUES (:id, :t, 'shadow', :req, CAST(:mm AS jsonb), 0, :now)"),
++            {"id": run_id, "t": tenant_id, "req": request_id, "mm": __import__("json").dumps(mismatches), "now": now},
++        )
++        body = {"run_id": run_id, "mode": "shadow", "request_id": request_id, "tenant_id": tenant_id,
++                "checked": len(target_rows), "mismatch_count": len(mismatches), "mismatches": mismatches}
++        idem_store(conn, request_id, tenant_id, "shadow", fp, 200, body, now)
++        return body
+ 
+ 
+ @app.post("/reconcile/compensate")
+ def compensate(payload: dict = Body(...), x_tenant_id: str | None = Header(default=None),
+                x_tenant_token: str | None = Header(default=None)):
+-    _todo()
++    require_fields(payload, ["request_id"])
++    request_id = str(payload["request_id"])
++    engine = get_engine()
++    with engine.begin() as conn:
++        tenant_id = auth_tenant(conn, x_tenant_id, x_tenant_token)
++        fp = fingerprint("compensate", tenant_id, request_id)
++        hit = idem_lookup(conn, request_id, "compensate", fp)
++        if hit is not None:
++            return JSONResponse(status_code=hit["status_code"], content=dict(hit["body"], replayed=True))
++        target_rows = _target_rows(conn, tenant_id)
++        legacy_rows = _legacy_rows(tenant_id)
++        mismatches = _compare(target_rows, legacy_rows)
++        target = {r["reservation_id"]: r for r in target_rows}
++        legacy = {r["reservation_id"]: r for r in legacy_rows}
++        now = now_utc()
++        events = 0
++        for rid in sorted(set(target) | set(legacy)):
++            t = target.get(rid)
++            l = legacy.get(rid)
++            if t is not None:
++                if l is not None and all(str(t[f]) == str(l[f]) for f in COMPARE_FIELDS):
++                    continue
++                event_id = f"comp:{request_id}:{rid}"
++                result = conn.execute(
++                    text("INSERT INTO outbox(event_id, tenant_id, op, payload, request_id, status, created_at) "
++                         "VALUES (:e, :t, 'reservation_upsert', CAST(:p AS jsonb), :req, 'pending', :now) ON CONFLICT (event_id) DO NOTHING"),
++                    {"e": event_id, "t": tenant_id, "p": __import__("json").dumps(t), "req": request_id, "now": now},
++                )
++                events += result.rowcount if result.rowcount and result.rowcount > 0 else 0
++            else:
++                event_id = f"comp:{request_id}:{rid}:delete"
++                payload_row = {"reservation_id": rid, "tenant_id": tenant_id}
++                result = conn.execute(
++                    text("INSERT INTO outbox(event_id, tenant_id, op, payload, request_id, status, created_at) "
++                         "VALUES (:e, :t, 'reservation_delete', CAST(:p AS jsonb), :req, 'pending', :now) ON CONFLICT (event_id) DO NOTHING"),
++                    {"e": event_id, "t": tenant_id, "p": __import__("json").dumps(payload_row), "req": request_id, "now": now},
++                )
++                events += result.rowcount if result.rowcount and result.rowcount > 0 else 0
++        run_id = _run_id("compensate", request_id, tenant_id)
++        conn.execute(
++            text("INSERT INTO reconcile_runs(run_id, tenant_id, mode, request_id, mismatches, compensated, created_at) "
++                 "VALUES (:id, :t, 'compensate', :req, CAST(:mm AS jsonb), :c, :now)"),
++            {"id": run_id, "t": tenant_id, "req": request_id, "mm": __import__("json").dumps(mismatches),
++             "c": events, "now": now},
++        )
++        body = {"run_id": run_id, "mode": "compensate", "request_id": request_id, "tenant_id": tenant_id,
++                "checked": len(target_rows), "mismatch_count": len(mismatches), "mismatches": mismatches,
++                "compensated": events}
++        idem_store(conn, request_id, tenant_id, "compensate", fp, 200, body, now)
++    relay = _relay(500)
++    body.update({"relay": relay, "pending_after": relay["pending"]})
++    with engine.begin() as conn:
++        conn.execute(
++            text("UPDATE idempotency SET response_json = CAST(:j AS jsonb) WHERE request_id = :r"),
++            {"j": __import__("json").dumps(body), "r": request_id},
++        )
++    return body
+ 
+ 
+ def main():
+diff --git a/quayslot/quota.py b/quayslot/quota.py
+index 9e226f7..24853a6 100644
+--- a/quayslot/quota.py
++++ b/quayslot/quota.py
+@@ -1,35 +1,141 @@
+-"""Quota service skeleton. Implement quota snapshots, capacity and reconciliation."""
++"""Quota service: quota snapshots, capacity changes and drift repair."""
+ from fastapi import Body, Header
+-from .common import ApiError, create_app
++from fastapi.responses import JSONResponse
++from sqlalchemy import text
++
++from .common import ApiError, auth_tenant, create_app, fingerprint, idem_lookup, idem_store, require_fields
++from .config import now_utc
++from .db import get_engine
+ 
+ app = create_app("quota")
+ 
+ 
+-def _todo():
+-    raise ApiError(501, "NOT_IMPLEMENTED", "quota workflow is not implemented")
++def _quota_row(conn, tenant_id, window_id):
++    row = conn.execute(
++        text("SELECT q.window_id, q.tenant_id, q.capacity, q.remaining, w.service_date, w.window_start, w.window_end, w.cutoff_minutes "
++             "FROM quota q JOIN windows w ON w.window_id = q.window_id WHERE q.window_id = :w AND q.tenant_id = :t"),
++        {"w": window_id, "t": tenant_id},
++    ).mappings().first()
++    if row is None:
++        raise ApiError(404, "WINDOW_NOT_FOUND", "quota window does not exist for this tenant")
++    return row
+ 
+ 
+ @app.get("/quotas")
+ def list_quotas(x_tenant_id: str | None = Header(default=None), x_tenant_token: str | None = Header(default=None)):
+-    _todo()
++    engine = get_engine()
++    with engine.connect() as conn:
++        tenant_id = auth_tenant(conn, x_tenant_id, x_tenant_token)
++        rows = conn.execute(
++            text("SELECT q.window_id, q.capacity, q.remaining, w.service_date, w.window_start, w.window_end, w.cutoff_minutes, "
++                 "(SELECT count(*) FROM reservations r WHERE r.window_id = q.window_id AND r.tenant_id = q.tenant_id AND r.status = 'active') AS active "
++                 "FROM quota q JOIN windows w ON w.window_id = q.window_id WHERE q.tenant_id = :t ORDER BY q.window_id"),
++            {"t": tenant_id},
++        ).mappings().all()
++        return {"tenant_id": tenant_id, "quotas": [
++            {"window_id": r["window_id"], "capacity": int(r["capacity"]), "remaining": int(r["remaining"]),
++             "active": int(r["active"]), "service_date": str(r["service_date"])} for r in rows
++        ]}
+ 
+ 
+ @app.get("/quotas/{window_id}")
+ def get_quota(window_id: str, x_tenant_id: str | None = Header(default=None),
+               x_tenant_token: str | None = Header(default=None)):
+-    _todo()
++    engine = get_engine()
++    with engine.connect() as conn:
++        tenant_id = auth_tenant(conn, x_tenant_id, x_tenant_token)
++        row = _quota_row(conn, tenant_id, window_id)
++        active = conn.execute(
++            text("SELECT count(*) FROM reservations WHERE window_id = :w AND tenant_id = :t AND status = 'active'"),
++            {"w": window_id, "t": tenant_id},
++        ).scalar()
++        return {"window_id": window_id, "tenant_id": tenant_id, "capacity": int(row["capacity"]),
++                "remaining": int(row["remaining"]), "active": int(active)}
+ 
+ 
+ @app.post("/quotas/{window_id}/capacity")
+ def set_capacity(window_id: str, payload: dict = Body(...), x_tenant_id: str | None = Header(default=None),
+                  x_tenant_token: str | None = Header(default=None)):
+-    _todo()
++    require_fields(payload, ["request_id", "capacity"])
++    request_id = str(payload["request_id"])
++    try:
++        capacity = int(payload["capacity"])
++    except (TypeError, ValueError):
++        raise ApiError(400, "INVALID_CAPACITY", "capacity must be an integer")
++    if capacity < 0:
++        raise ApiError(400, "INVALID_CAPACITY", "capacity must not be negative")
++    engine = get_engine()
++    with engine.begin() as conn:
++        tenant_id = auth_tenant(conn, x_tenant_id, x_tenant_token)
++        fp = fingerprint("capacity", tenant_id, window_id, capacity)
++        hit = idem_lookup(conn, request_id, "capacity", fp)
++        if hit is not None:
++            return JSONResponse(status_code=hit["status_code"], content=dict(hit["body"], replayed=True))
++        row = conn.execute(
++            text("SELECT capacity, remaining FROM quota WHERE window_id = :w AND tenant_id = :t FOR UPDATE"),
++            {"w": window_id, "t": tenant_id},
++        ).mappings().first()
++        if row is None:
++            raise ApiError(404, "WINDOW_NOT_FOUND", "quota window does not exist for this tenant")
++        active = conn.execute(
++            text("SELECT count(*) FROM reservations WHERE window_id = :w AND tenant_id = :t AND status = 'active'"),
++            {"w": window_id, "t": tenant_id},
++        ).scalar()
++        if capacity < int(active):
++            raise ApiError(409, "CAPACITY_BELOW_ACTIVE", "capacity cannot be lower than active reservations")
++        now = now_utc()
++        conn.execute(
++            text("UPDATE quota SET capacity = :c, remaining = :r WHERE window_id = :w AND tenant_id = :t"),
++            {"c": capacity, "r": capacity - int(active), "w": window_id, "t": tenant_id},
++        )
++        body = {"window_id": window_id, "capacity": capacity, "remaining": capacity - int(active),
++                "active": int(active), "request_id": request_id}
++        idem_store(conn, request_id, tenant_id, "capacity", fp, 200, body, now)
++        return body
+ 
+ 
+ @app.post("/quotas/reconcile")
+ def reconcile_quotas(payload: dict = Body(...), x_tenant_id: str | None = Header(default=None),
+                      x_tenant_token: str | None = Header(default=None)):
+-    _todo()
++    require_fields(payload, ["request_id"])
++    request_id = str(payload["request_id"])
++    window_id = payload.get("window_id")
++    engine = get_engine()
++    with engine.begin() as conn:
++        tenant_id = auth_tenant(conn, x_tenant_id, x_tenant_token)
++        fp = fingerprint("reconcile", tenant_id, window_id or "*")
++        hit = idem_lookup(conn, request_id, "reconcile", fp)
++        if hit is not None:
++            return JSONResponse(status_code=hit["status_code"], content=dict(hit["body"], replayed=True))
++        sql = ("SELECT window_id, capacity, remaining FROM quota WHERE tenant_id = :t")
++        params = {"t": tenant_id}
++        if window_id:
++            sql += " AND window_id = :w"
++            params["w"] = window_id
++        sql += " ORDER BY window_id FOR UPDATE"
++        rows = conn.execute(text(sql), params).mappings().all()
++        checked = 0
++        repaired = 0
++        detail = []
++        for row in rows:
++            checked += 1
++            active = conn.execute(
++                text("SELECT count(*) FROM reservations WHERE window_id = :w AND tenant_id = :t AND status = 'active'"),
++                {"w": row["window_id"], "t": tenant_id},
++            ).scalar()
++            expected = int(row["capacity"]) - int(active)
++            if expected != int(row["remaining"]):
++                repaired += 1
++                detail.append({"window_id": row["window_id"], "before": int(row["remaining"]),
++                               "after": expected, "active": int(active)})
++                conn.execute(
++                    text("UPDATE quota SET remaining = :r WHERE window_id = :w AND tenant_id = :t"),
++                    {"r": expected, "w": row["window_id"], "t": tenant_id},
++                )
++        now = now_utc()
++        body = {"checked": checked, "repaired": repaired, "windows": detail, "request_id": request_id}
++        idem_store(conn, request_id, tenant_id, "reconcile", fp, 200, body, now)
++        return body
+ 
+ 
+ def main():
+diff --git a/quayslot/reservation.py b/quayslot/reservation.py
+index fe9dabc..63ad931 100644
+--- a/quayslot/reservation.py
++++ b/quayslot/reservation.py
+@@ -1,45 +1,296 @@
+-"""Reservation service skeleton. Implement booking, reschedule and cancel."""
++"""Reservation service: booking, reschedule, cancel and quota accounting."""
++import hashlib
++from datetime import timedelta
++
+ from fastapi import Body, Header
+-from .common import ApiError, create_app
++from fastapi.responses import JSONResponse
++from sqlalchemy import text
++from sqlalchemy.exc import IntegrityError
++
++from .common import (ApiError, auth_tenant, create_app, emit_outbox, fingerprint, get_phase,
++                     idem_lookup, idem_store, require_fields)
++from .config import CLASS_PRIORITY, now_utc
++from .db import get_engine
+ 
+ app = create_app("reservation")
+ 
+ 
+-def _todo():
+-    raise ApiError(501, "NOT_IMPLEMENTED", "reservation workflow is not implemented")
++def _reservation_id(tenant_id, container_no, request_id):
++    raw = f"{tenant_id}|{container_no}|{request_id}".encode("utf-8")
++    return "res-" + hashlib.sha256(raw).hexdigest()[:12]
++
++
++def _load_window(conn, tenant_id, window_id):
++    row = conn.execute(
++        text("SELECT window_id, tenant_id, service_date, window_start, window_end, cutoff_minutes, capacity "
++             "FROM windows WHERE window_id = :w AND tenant_id = :t"),
++        {"w": window_id, "t": tenant_id},
++    ).mappings().first()
++    if row is None:
++        raise ApiError(404, "WINDOW_NOT_FOUND", "window does not exist for this tenant")
++    return row
++
++
++def _check_bookable(win, service_date):
++    if str(win["service_date"]) != service_date:
++        raise ApiError(409, "SERVICE_DATE_MISMATCH", "service_date does not match the window service date")
++    cutoff_at = win["window_start"] - timedelta(minutes=int(win["cutoff_minutes"]))
++    if now_utc() >= cutoff_at:
++        raise ApiError(409, "CUTOFF_PASSED", "booking cutoff has passed")
++
++
++def _reservation_payload(conn, reservation_id):
++    row = conn.execute(
++        text("SELECT reservation_id, tenant_id, container_no, cargo_class, window_id, service_date, status "
++             "FROM reservations WHERE reservation_id = :r"),
++        {"r": reservation_id},
++    ).mappings().first()
++    return {
++        "reservation_id": row["reservation_id"],
++        "tenant_id": row["tenant_id"],
++        "container_no": row["container_no"],
++        "cargo_class": row["cargo_class"],
++        "window_id": row["window_id"],
++        "service_date": str(row["service_date"]),
++        "status": row["status"],
++    }
++
++
++def _replay(hit, extra=None):
++    body = dict(hit["body"])
++    if extra:
++        body.update(extra)
++    return JSONResponse(status_code=hit["status_code"], content=body)
+ 
+ 
+ @app.post("/reservations")
+ def create_reservation(payload: dict = Body(...), x_tenant_id: str | None = Header(default=None),
+                        x_tenant_token: str | None = Header(default=None)):
+-    _todo()
++    require_fields(payload, ["request_id", "container_no", "cargo_class", "window_id", "service_date"])
++    request_id = str(payload["request_id"])
++    container_no = str(payload["container_no"]).strip().upper()
++    cargo_class = str(payload["cargo_class"])
++    window_id = str(payload["window_id"])
++    service_date = str(payload["service_date"])
++    if cargo_class not in CLASS_PRIORITY:
++        raise ApiError(400, "INVALID_CARGO_CLASS", "cargo_class must be dry, dangerous or reefer")
++    if not container_no:
++        raise ApiError(400, "INVALID_CONTAINER", "container_no must not be blank")
++    engine = get_engine()
++    for attempt in range(2):
++        try:
++            with engine.begin() as conn:
++                tenant_id = auth_tenant(conn, x_tenant_id, x_tenant_token)
++                fp = fingerprint("create", tenant_id, container_no, cargo_class, window_id, service_date)
++                hit = idem_lookup(conn, request_id, "create", fp)
++                if hit is not None:
++                    return _replay(hit, {"replayed": True})
++                if get_phase(conn) == "rollback":
++                    raise ApiError(409, "PHASE_ROLLBACK", "target writes are disabled while legacy is primary")
++                win = _load_window(conn, tenant_id, window_id)
++                _check_bookable(win, service_date)
++                active = conn.execute(
++                    text("SELECT reservation_id FROM reservations WHERE tenant_id = :t AND container_no = :c AND status = 'active'"),
++                    {"t": tenant_id, "c": container_no},
++                ).first()
++                if active is not None:
++                    raise ApiError(409, "ACTIVE_RESERVATION_EXISTS", "container already has an active reservation")
++                now = now_utc()
++                dec = conn.execute(
++                    text("UPDATE quota SET remaining = remaining - 1 WHERE window_id = :w AND tenant_id = :t AND remaining >= 1 RETURNING remaining"),
++                    {"w": window_id, "t": tenant_id},
++                ).first()
++                bumped = []
++                if dec is None:
++                    low = conn.execute(
++                        text("SELECT reservation_id, cargo_class FROM reservations WHERE window_id = :w AND tenant_id = :t AND status = 'active' "
++                             "ORDER BY CASE cargo_class WHEN 'dry' THEN 1 WHEN 'dangerous' THEN 2 ELSE 3 END ASC, seq DESC LIMIT 1"),
++                        {"w": window_id, "t": tenant_id},
++                    ).mappings().first()
++                    if low is None or CLASS_PRIORITY[cargo_class] <= CLASS_PRIORITY[low["cargo_class"]]:
++                        raise ApiError(409, "QUOTA_EXHAUSTED", "no remaining quota in window")
++                    conn.execute(
++                        text("UPDATE reservations SET status = 'bumped', updated_at = :now WHERE reservation_id = :r"),
++                        {"now": now, "r": low["reservation_id"]},
++                    )
++                    bumped.append(low["reservation_id"])
++                    emit_outbox(conn, tenant_id, "reservation_upsert",
++                                _reservation_payload(conn, low["reservation_id"]), request_id, now=now)
++                    remaining = 0
++                else:
++                    remaining = int(dec[0])
++                rid = _reservation_id(tenant_id, container_no, request_id)
++                conn.execute(
++                    text("INSERT INTO reservations(reservation_id, tenant_id, container_no, cargo_class, window_id, service_date, status, request_id, created_at, updated_at) "
++                         "VALUES (:rid, :t, :c, :cc, :w, CAST(:sd AS date), 'active', :req, :now, :now)"),
++                    {"rid": rid, "t": tenant_id, "c": container_no, "cc": cargo_class, "w": window_id,
++                     "sd": service_date, "req": request_id, "now": now},
++                )
++                body = {
++                    "reservation_id": rid, "request_id": request_id, "tenant_id": tenant_id,
++                    "container_no": container_no, "cargo_class": cargo_class, "window_id": window_id,
++                    "service_date": service_date, "status": "active", "remaining": remaining, "bumped": bumped,
++                }
++                emit_outbox(conn, tenant_id, "reservation_upsert", _reservation_payload(conn, rid), request_id, now=now)
++                idem_store(conn, request_id, tenant_id, "create", fp, 201, body, now)
++            return JSONResponse(status_code=201, content=body)
++        except IntegrityError as exc:
++            err = str(getattr(exc, "orig", exc))
++            if attempt == 0 and ("idempotency_pkey" in err or "reservations_pkey" in err):
++                continue
++            if "uq_res_active_container" in err:
++                raise ApiError(409, "ACTIVE_RESERVATION_EXISTS", "container already has an active reservation")
++            raise
++    raise ApiError(409, "CONFLICT_RETRY", "concurrent idempotent write could not be resolved")
+ 
+ 
+ @app.post("/reservations/{reservation_id}/reschedule")
+ def reschedule_reservation(reservation_id: str, payload: dict = Body(...),
+                            x_tenant_id: str | None = Header(default=None),
+                            x_tenant_token: str | None = Header(default=None)):
+-    _todo()
++    require_fields(payload, ["request_id", "window_id", "service_date"])
++    request_id = str(payload["request_id"])
++    new_window_id = str(payload["window_id"])
++    new_service_date = str(payload["service_date"])
++    engine = get_engine()
++    with engine.begin() as conn:
++        tenant_id = auth_tenant(conn, x_tenant_id, x_tenant_token)
++        fp = fingerprint("reschedule", tenant_id, reservation_id, new_window_id, new_service_date)
++        hit = idem_lookup(conn, request_id, "reschedule", fp)
++        if hit is not None:
++            return _replay(hit, {"replayed": True})
++        if get_phase(conn) == "rollback":
++            raise ApiError(409, "PHASE_ROLLBACK", "target writes are disabled while legacy is primary")
++        res = conn.execute(
++            text("SELECT reservation_id, window_id, service_date, status, cargo_class, container_no FROM reservations "
++                 "WHERE reservation_id = :r AND tenant_id = :t FOR UPDATE"),
++            {"r": reservation_id, "t": tenant_id},
++        ).mappings().first()
++        if res is None:
++            raise ApiError(404, "RESERVATION_NOT_FOUND", "reservation not found")
++        if res["status"] != "active":
++            raise ApiError(409, "RESERVATION_NOT_ACTIVE", "only active reservations can be rescheduled")
++        win = _load_window(conn, tenant_id, new_window_id)
++        _check_bookable(win, new_service_date)
++        if new_window_id == res["window_id"]:
++            raise ApiError(409, "SAME_WINDOW", "reservation is already in this window")
++        take = conn.execute(
++            text("UPDATE quota SET remaining = remaining - 1 WHERE window_id = :w AND tenant_id = :t AND remaining >= 1 RETURNING remaining"),
++            {"w": new_window_id, "t": tenant_id},
++        ).first()
++        if take is None:
++            raise ApiError(409, "QUOTA_EXHAUSTED", "no remaining quota in target window")
++        conn.execute(
++            text("UPDATE quota SET remaining = remaining + 1 WHERE window_id = :w AND tenant_id = :t"),
++            {"w": res["window_id"], "t": tenant_id},
++        )
++        now = now_utc()
++        conn.execute(
++            text("UPDATE reservations SET window_id = :w, service_date = CAST(:sd AS date), updated_at = :now WHERE reservation_id = :r"),
++            {"w": new_window_id, "sd": new_service_date, "now": now, "r": reservation_id},
++        )
++        body = {
++            "reservation_id": reservation_id, "request_id": request_id, "tenant_id": tenant_id,
++            "status": "active", "window_id": new_window_id, "previous_window_id": res["window_id"],
++            "service_date": new_service_date, "remaining": int(take[0]),
++        }
++        emit_outbox(conn, tenant_id, "reservation_upsert", _reservation_payload(conn, reservation_id), request_id, now=now)
++        idem_store(conn, request_id, tenant_id, "reschedule", fp, 200, body, now)
++        return body
+ 
+ 
+ @app.post("/reservations/{reservation_id}/cancel")
+ def cancel_reservation(reservation_id: str, payload: dict = Body(...),
+                        x_tenant_id: str | None = Header(default=None),
+                        x_tenant_token: str | None = Header(default=None)):
+-    _todo()
++    require_fields(payload, ["request_id"])
++    request_id = str(payload["request_id"])
++    engine = get_engine()
++    with engine.begin() as conn:
++        tenant_id = auth_tenant(conn, x_tenant_id, x_tenant_token)
++        fp = fingerprint("cancel", tenant_id, reservation_id)
++        hit = idem_lookup(conn, request_id, "cancel", fp)
++        if hit is not None:
++            return _replay(hit, {"replayed": True})
++        if get_phase(conn) == "rollback":
++            raise ApiError(409, "PHASE_ROLLBACK", "target writes are disabled while legacy is primary")
++        res = conn.execute(
++            text("SELECT reservation_id, window_id, status FROM reservations WHERE reservation_id = :r AND tenant_id = :t FOR UPDATE"),
++            {"r": reservation_id, "t": tenant_id},
++        ).mappings().first()
++        if res is None:
++            raise ApiError(404, "RESERVATION_NOT_FOUND", "reservation not found")
++        now = now_utc()
++        released = False
++        new_status = res["status"]
++        if res["status"] == "active":
++            conn.execute(
++                text("UPDATE reservations SET status = 'cancelled', updated_at = :now WHERE reservation_id = :r"),
++                {"now": now, "r": reservation_id},
++            )
++            conn.execute(
++                text("UPDATE quota SET remaining = remaining + 1 WHERE window_id = :w AND tenant_id = :t"),
++                {"w": res["window_id"], "t": tenant_id},
++            )
++            new_status = "cancelled"
++            released = True
++            emit_outbox(conn, tenant_id, "reservation_upsert", _reservation_payload(conn, reservation_id), request_id, now=now)
++        remaining = conn.execute(
++            text("SELECT remaining FROM quota WHERE window_id = :w AND tenant_id = :t"),
++            {"w": res["window_id"], "t": tenant_id},
++        ).scalar()
++        body = {
++            "reservation_id": reservation_id, "request_id": request_id, "tenant_id": tenant_id,
++            "status": new_status, "released": released, "remaining": int(remaining) if remaining is not None else 0,
++        }
++        idem_store(conn, request_id, tenant_id, "cancel", fp, 200, body, now)
++        return body
+ 
+ 
+ @app.get("/reservations/{reservation_id}")
+ def get_reservation(reservation_id: str, x_tenant_id: str | None = Header(default=None),
+                     x_tenant_token: str | None = Header(default=None)):
+-    _todo()
++    engine = get_engine()
++    with engine.connect() as conn:
++        tenant_id = auth_tenant(conn, x_tenant_id, x_tenant_token)
++        row = conn.execute(
++            text("SELECT reservation_id, tenant_id, container_no, cargo_class, window_id, service_date, status, request_id, created_at, updated_at "
++                 "FROM reservations WHERE reservation_id = :r AND tenant_id = :t"),
++            {"r": reservation_id, "t": tenant_id},
++        ).mappings().first()
++        if row is None:
++            raise ApiError(404, "RESERVATION_NOT_FOUND", "reservation not found")
++        return {
++            "reservation_id": row["reservation_id"], "tenant_id": row["tenant_id"],
++            "container_no": row["container_no"], "cargo_class": row["cargo_class"],
++            "window_id": row["window_id"], "service_date": str(row["service_date"]),
++            "status": row["status"], "request_id": row["request_id"],
++        }
+ 
+ 
+ @app.get("/reservations")
+ def list_reservations(status: str | None = None, window_id: str | None = None,
+                       x_tenant_id: str | None = Header(default=None),
+                       x_tenant_token: str | None = Header(default=None)):
+-    _todo()
++    engine = get_engine()
++    with engine.connect() as conn:
++        tenant_id = auth_tenant(conn, x_tenant_id, x_tenant_token)
++        sql = ("SELECT reservation_id, tenant_id, container_no, cargo_class, window_id, service_date, status "
++               "FROM reservations WHERE tenant_id = :t")
++        params = {"t": tenant_id}
++        if status:
++            sql += " AND status = :s"
++            params["s"] = status
++        if window_id:
++            sql += " AND window_id = :w"
++            params["w"] = window_id
++        sql += " ORDER BY created_at, reservation_id"
++        rows = conn.execute(text(sql), params).mappings().all()
++        return {"reservations": [
++            {"reservation_id": r["reservation_id"], "tenant_id": r["tenant_id"], "container_no": r["container_no"],
++             "cargo_class": r["cargo_class"], "window_id": r["window_id"], "service_date": str(r["service_date"]),
++             "status": r["status"]} for r in rows
++        ]}
+ 
+ 
+ def main():

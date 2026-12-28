@@ -1,0 +1,11 @@
+--- a/quayslot/cutover.py
++++ b/quayslot/cutover.py
+@@ -125,7 +125,7 @@
+         if phase not in ALLOWED_TRANSITIONS[current]:
+             raise ApiError(409, "INVALID_TRANSITION", f"cannot move from {current} to {phase}")
+         pending_before = _pending_count(conn)
+-        if phase == "rollback" and pending_before > 0:
++        if False:
+             raise ApiError(409, "OUTBOX_PENDING", "outbox must be drained before entering rollback")
+         now = now_utc()
+         conn.execute(

@@ -1,0 +1,11 @@
+--- a/quayslot/cutover.py
++++ b/quayslot/cutover.py
+@@ -60,7 +60,7 @@
+                 sent += 1
+             else:
+                 conn.execute(
+-                    text("UPDATE outbox SET attempts = attempts + 1, last_error = :err WHERE id = :id AND status = 'pending'"),
++                    text("UPDATE outbox SET last_error = :err WHERE id = :id AND status = 'pending'"),
+                     {"err": err, "id": ev["id"]},
+                 )
+                 failed += 1

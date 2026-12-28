@@ -1,0 +1,100 @@
+{
+  "failed_tests": 0,
+  "generated_at": "2026-12-28T11:15:27Z",
+  "groups": [
+    {
+      "errors": 0,
+      "exit_code": 0,
+      "failed": 0,
+      "failed_tests": [],
+      "group": "test_01_concurrency_quota",
+      "passed": 3,
+      "passed_group": true
+    },
+    {
+      "errors": 0,
+      "exit_code": 0,
+      "failed": 0,
+      "failed_tests": [],
+      "group": "test_02_reschedule_cancel_idempotent",
+      "passed": 3,
+      "passed_group": true
+    },
+    {
+      "errors": 0,
+      "exit_code": 0,
+      "failed": 0,
+      "failed_tests": [],
+      "group": "test_03_priority_classes",
+      "passed": 3,
+      "passed_group": true
+    },
+    {
+      "errors": 0,
+      "exit_code": 0,
+      "failed": 0,
+      "failed_tests": [],
+      "group": "test_04_crane_capacity_overlap",
+      "passed": 4,
+      "passed_group": true
+    },
+    {
+      "errors": 0,
+      "exit_code": 0,
+      "failed": 0,
+      "failed_tests": [],
+      "group": "test_05_outbox_dualwrite",
+      "passed": 3,
+      "passed_group": true
+    },
+    {
+      "errors": 0,
+      "exit_code": 0,
+      "failed": 0,
+      "failed_tests": [],
+      "group": "test_06_compensate_rollback",
+      "passed": 3,
+      "passed_group": true
+    },
+    {
+      "errors": 0,
+      "exit_code": 0,
+      "failed": 0,
+      "failed_tests": [],
+      "group": "test_07_shadow_compare",
+      "passed": 4,
+      "passed_group": true
+    },
+    {
+      "errors": 0,
+      "exit_code": 0,
+      "failed": 0,
+      "failed_tests": [],
+      "group": "test_08_cutoff_crossday",
+      "passed": 3,
+      "passed_group": true
+    },
+    {
+      "errors": 0,
+      "exit_code": 0,
+      "failed": 0,
+      "failed_tests": [],
+      "group": "test_09_tenant_auth",
+      "passed": 3,
+      "passed_group": true
+    },
+    {
+      "errors": 0,
+      "exit_code": 0,
+      "failed": 0,
+      "failed_tests": [],
+      "group": "test_10_restart_recovery",
+      "passed": 3,
+      "passed_group": true
+    }
+  ],
+  "passed_groups": 10,
+  "passed_tests": 32,
+  "source": "trial/grade.json",
+  "total_groups": 10
+}

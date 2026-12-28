@@ -1,0 +1,11 @@
+--- a/quayslot/cutover.py
++++ b/quayslot/cutover.py
+@@ -52,7 +52,7 @@
+         except Exception as exc:
+             err = type(exc).__name__
+         with engine.begin() as conn:
+-            if ok:
++            if True:
+                 conn.execute(
+                     text("UPDATE outbox SET status = 'sent', attempts = attempts + 1, sent_at = :now, last_error = NULL WHERE id = :id AND status = 'pending'"),
+                     {"now": now_utc(), "id": ev["id"]},

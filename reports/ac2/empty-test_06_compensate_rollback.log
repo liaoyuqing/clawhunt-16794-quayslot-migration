@@ -1,0 +1,35 @@
+============================= test session starts =============================
+platform win32 -- Python 3.11.9, pytest-8.3.4, pluggy-1.7.0
+Using --randomly-seed=36073020
+rootdir: E:\
+configfile: pytest.ini
+plugins: hypothesis-6.170.27, asyncio-1.5.0, cov-6.0.0, html-4.2.0, metadata-3.1.1, playwright-0.10.0, randomly-3.16.0, rerunfailures-16.7, timeout-2.3.1, xdist-3.6.1, schemathesis-4.35.0, Faker-40.69.0, anyio-4.15.1, hydra-core-1.3.2, typeguard-4.5.2
+asyncio: mode=Mode.AUTO, debug=False, asyncio_default_fixture_loop_scope=session, asyncio_default_test_loop_scope=session
+collected 3 items
+
+tests\test_06_compensate_rollback.py FFF                                 [100%]
+
+================================== FAILURES ===================================
+_________ test_cutover_blocks_legacy_direct_writes_and_dual_restores __________
+tests\test_06_compensate_rollback.py:76: in test_cutover_blocks_legacy_direct_writes_and_dual_restores
+    assert cut.status_code == 200 and cut.json()["phase"] == "cutover", cut.text
+E   AssertionError: {"error":{"code":"NOT_IMPLEMENTED","message":"cutover workflow is not implemented"}}
+E   assert (501 == 200)
+E    +  where 501 = <Response [501 Not Implemented]>.status_code
+__________________ test_compensate_converges_both_directions __________________
+tests\test_06_compensate_rollback.py:20: in test_compensate_converges_both_directions
+    assert created.status_code == 201, created.text
+E   AssertionError: {"error":{"code":"NOT_IMPLEMENTED","message":"reservation workflow is not implemented"}}
+E   assert 501 == 201
+E    +  where 501 = <Response [501 Not Implemented]>.status_code
+____________________ test_rollback_requires_drained_outbox ____________________
+tests\test_06_compensate_rollback.py:53: in test_rollback_requires_drained_outbox
+    assert created.status_code == 201, created.text
+E   AssertionError: {"error":{"code":"NOT_IMPLEMENTED","message":"reservation workflow is not implemented"}}
+E   assert 501 == 201
+E    +  where 501 = <Response [501 Not Implemented]>.status_code
+=========================== short test summary info ===========================
+FAILED tests\test_06_compensate_rollback.py::test_cutover_blocks_legacy_direct_writes_and_dual_restores
+FAILED tests\test_06_compensate_rollback.py::test_compensate_converges_both_directions
+FAILED tests\test_06_compensate_rollback.py::test_rollback_requires_drained_outbox
+============================= 3 failed in 37.30s ==============================

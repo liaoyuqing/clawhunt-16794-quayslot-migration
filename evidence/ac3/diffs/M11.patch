@@ -1,0 +1,11 @@
+--- a/quayslot/common.py
++++ b/quayslot/common.py
+@@ -65,7 +65,7 @@
+     ).mappings().first()
+     if row is None:
+         return None
+-    if row["op"] != op or row["fingerprint"] != fp:
++    if False:
+         raise ApiError(409, "IDEMPOTENCY_CONFLICT", "request_id was already used with a different operation or payload")
+     return {"status_code": int(row["status_code"]), "body": row["response_json"]}
+ 

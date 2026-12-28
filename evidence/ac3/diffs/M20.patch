@@ -1,0 +1,11 @@
+--- a/quayslot/cutover.py
++++ b/quayslot/cutover.py
+@@ -260,7 +260,7 @@
+                     {"e": event_id, "t": tenant_id, "p": __import__("json").dumps(t), "req": request_id, "now": now},
+                 )
+                 events += result.rowcount if result.rowcount and result.rowcount > 0 else 0
+-            else:
++            elif False:
+                 event_id = f"comp:{request_id}:{rid}:delete"
+                 payload_row = {"reservation_id": rid, "tenant_id": tenant_id}
+                 result = conn.execute(

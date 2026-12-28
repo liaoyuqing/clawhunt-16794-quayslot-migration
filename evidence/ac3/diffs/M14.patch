@@ -1,0 +1,11 @@
+--- a/quayslot/reservation.py
++++ b/quayslot/reservation.py
+@@ -32,7 +32,7 @@
+ 
+ 
+ def _check_bookable(win, service_date):
+-    if str(win["service_date"]) != service_date:
++    if False:
+         raise ApiError(409, "SERVICE_DATE_MISMATCH", "service_date does not match the window service date")
+     cutoff_at = win["window_start"] - timedelta(minutes=int(win["cutoff_minutes"]))
+     if now_utc() >= cutoff_at:

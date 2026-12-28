@@ -1,0 +1,3 @@
+..F                                                                      [100%]
+=========================== short test summary info ===========================
+FAILED tests\test_06_compensate_rollback.py::test_compensate_converges_both_directions

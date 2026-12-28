@@ -1,0 +1,17 @@
+============================= test session starts =============================
+platform win32 -- Python 3.11.9, pytest-8.3.4, pluggy-1.7.0
+Using --randomly-seed=1975085191
+rootdir: E:\
+configfile: pytest.ini
+plugins: hypothesis-6.170.27, asyncio-1.5.0, cov-6.0.0, html-4.2.0, metadata-3.1.1, playwright-0.10.0, randomly-3.16.0, rerunfailures-16.7, timeout-2.3.1, xdist-3.6.1, schemathesis-4.35.0, Faker-40.69.0, anyio-4.15.1, hydra-core-1.3.2, typeguard-4.5.2
+asyncio: mode=Mode.AUTO, debug=False, asyncio_default_fixture_loop_scope=session, asyncio_default_test_loop_scope=session
+collected 3 items
+
+tests\test_09_tenant_auth.py ...                                         [100%]
+
+=================================== PASSES ====================================
+=========================== short test summary info ===========================
+PASSED tests\test_09_tenant_auth.py::test_missing_or_invalid_credentials_rejected
+PASSED tests\test_09_tenant_auth.py::test_cross_tenant_reads_and_writes_are_invisible
+PASSED tests\test_09_tenant_auth.py::test_cross_tenant_crane_and_quota_are_isolated
+============================= 3 passed in 32.15s ==============================

@@ -1,0 +1,11 @@
+--- a/quayslot/crane.py
++++ b/quayslot/crane.py
+@@ -125,7 +125,7 @@
+             raise ApiError(409, "SHIFT_CAPACITY", "shift move capacity would be exceeded")
+         conn.execute(text("SELECT pg_advisory_xact_lock(hashtext(:c))"), {"c": tenant_id + ":" + crane_id})
+         overlap = conn.execute(
+-            text("SELECT order_id FROM crane_orders WHERE tenant_id = :t AND crane_id = :c AND status = 'active' "
++            text("SELECT order_id FROM crane_orders WHERE tenant_id = :t AND (crane_id = :c OR :c IS NOT NULL) AND status = 'active' "
+                  "AND starts_at < :end AND ends_at > :start LIMIT 1"),
+             {"t": tenant_id, "c": crane_id, "start": starts_at, "end": ends_at},
+         ).first()

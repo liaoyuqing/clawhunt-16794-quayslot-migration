@@ -1,0 +1,11 @@
+--- a/quayslot/reservation.py
++++ b/quayslot/reservation.py
+@@ -223,7 +223,7 @@
+         now = now_utc()
+         released = False
+         new_status = res["status"]
+-        if res["status"] == "active":
++        if res["status"] in ("active", "bumped"):
+             conn.execute(
+                 text("UPDATE reservations SET status = 'cancelled', updated_at = :now WHERE reservation_id = :r"),
+                 {"now": now, "r": reservation_id},

@@ -1,0 +1,3 @@
+.F.                                                                      [100%]
+=========================== short test summary info ===========================
+FAILED tests\test_02_reschedule_cancel_idempotent.py::test_failed_reschedule_keeps_old_slot

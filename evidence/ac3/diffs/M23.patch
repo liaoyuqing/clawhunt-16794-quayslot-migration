@@ -1,0 +1,11 @@
+--- a/quayslot/crane.py
++++ b/quayslot/crane.py
+@@ -176,7 +176,7 @@
+                 {"now": now, "o": order_id},
+             )
+             conn.execute(
+-                text("UPDATE crane_shifts SET used_moves = GREATEST(used_moves - :m, 0) WHERE shift_id = :s AND tenant_id = :t"),
++                text("UPDATE crane_shifts SET used_moves = used_moves WHERE shift_id = :s AND tenant_id = :t"),
+                 {"m": int(order["moves"]), "s": order["shift_id"], "t": tenant_id},
+             )
+             new_status = "cancelled"

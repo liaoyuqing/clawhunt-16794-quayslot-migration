@@ -1,0 +1,11 @@
+--- a/quayslot/reservation.py
++++ b/quayslot/reservation.py
+@@ -107,7 +107,7 @@
+                              "ORDER BY CASE cargo_class WHEN 'dry' THEN 1 WHEN 'dangerous' THEN 2 ELSE 3 END ASC, seq DESC LIMIT 1"),
+                         {"w": window_id, "t": tenant_id},
+                     ).mappings().first()
+-                    if low is None or CLASS_PRIORITY[cargo_class] <= CLASS_PRIORITY[low["cargo_class"]]:
++                    if low is None or CLASS_PRIORITY[cargo_class] < CLASS_PRIORITY[low["cargo_class"]]:
+                         raise ApiError(409, "QUOTA_EXHAUSTED", "no remaining quota in window")
+                     conn.execute(
+                         text("UPDATE reservations SET status = 'bumped', updated_at = :now WHERE reservation_id = :r"),

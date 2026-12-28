@@ -1,0 +1,11 @@
+--- a/quayslot/cutover.py
++++ b/quayslot/cutover.py
+@@ -13,7 +13,7 @@
+ 
+ app = create_app("cutover")
+ 
+-COMPARE_FIELDS = ("container_no", "cargo_class", "window_id", "service_date", "status")
++COMPARE_FIELDS = ("container_no", "cargo_class", "window_id", "service_date")
+ ALLOWED_TRANSITIONS = {
+     "dual": {"cutover", "rollback"},
+     "cutover": {"rollback", "dual"},

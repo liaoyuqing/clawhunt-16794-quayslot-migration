@@ -1,0 +1,3 @@
+..F                                                                      [100%]
+=========================== short test summary info ===========================
+FAILED tests\test_08_cutoff_crossday.py::test_cutoff_boundary_is_rejected_and_earlier_is_accepted

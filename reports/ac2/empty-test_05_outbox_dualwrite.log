@@ -1,0 +1,33 @@
+============================= test session starts =============================
+platform win32 -- Python 3.11.9, pytest-8.3.4, pluggy-1.7.0
+Using --randomly-seed=4046547198
+rootdir: E:\
+configfile: pytest.ini
+plugins: hypothesis-6.170.27, asyncio-1.5.0, cov-6.0.0, html-4.2.0, metadata-3.1.1, playwright-0.10.0, randomly-3.16.0, rerunfailures-16.7, timeout-2.3.1, xdist-3.6.1, schemathesis-4.35.0, Faker-40.69.0, anyio-4.15.1, hydra-core-1.3.2, typeguard-4.5.2
+asyncio: mode=Mode.AUTO, debug=False, asyncio_default_fixture_loop_scope=session, asyncio_default_test_loop_scope=session
+collected 3 items
+
+tests\test_05_outbox_dualwrite.py FFF                                    [100%]
+
+================================== FAILURES ===================================
+________________ test_relay_delivers_and_legacy_is_idempotent _________________
+tests\test_05_outbox_dualwrite.py:29: in test_relay_delivers_and_legacy_is_idempotent
+    assert created.status_code == 201
+E   assert 501 == 201
+E    +  where 501 = <Response [501 Not Implemented]>.status_code
+______________ test_failed_legacy_keeps_event_pending_then_retry ______________
+tests\test_05_outbox_dualwrite.py:53: in test_failed_legacy_keeps_event_pending_then_retry
+    assert created.status_code == 201
+E   assert 501 == 201
+E    +  where 501 = <Response [501 Not Implemented]>.status_code
+___________________ test_outbox_written_in_same_transaction ___________________
+tests\test_05_outbox_dualwrite.py:15: in test_outbox_written_in_same_transaction
+    assert created.status_code == 201, created.text
+E   AssertionError: {"error":{"code":"NOT_IMPLEMENTED","message":"reservation workflow is not implemented"}}
+E   assert 501 == 201
+E    +  where 501 = <Response [501 Not Implemented]>.status_code
+=========================== short test summary info ===========================
+FAILED tests\test_05_outbox_dualwrite.py::test_relay_delivers_and_legacy_is_idempotent
+FAILED tests\test_05_outbox_dualwrite.py::test_failed_legacy_keeps_event_pending_then_retry
+FAILED tests\test_05_outbox_dualwrite.py::test_outbox_written_in_same_transaction
+============================= 3 failed in 36.54s ==============================

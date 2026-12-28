@@ -1,0 +1,40 @@
+============================= test session starts =============================
+platform win32 -- Python 3.11.9, pytest-8.3.4, pluggy-1.7.0
+Using --randomly-seed=730557438
+rootdir: E:\
+configfile: pytest.ini
+plugins: hypothesis-6.170.27, asyncio-1.5.0, cov-6.0.0, html-4.2.0, metadata-3.1.1, playwright-0.10.0, randomly-3.16.0, rerunfailures-16.7, timeout-2.3.1, xdist-3.6.1, schemathesis-4.35.0, Faker-40.69.0, anyio-4.15.1, hydra-core-1.3.2, typeguard-4.5.2
+asyncio: mode=Mode.AUTO, debug=False, asyncio_default_fixture_loop_scope=session, asyncio_default_test_loop_scope=session
+collected 4 items
+
+tests\test_07_shadow_compare.py FFFF                                     [100%]
+
+================================== FAILURES ===================================
+_____________ test_shadow_does_not_write_and_replays_same_request _____________
+tests\test_07_shadow_compare.py:39: in test_shadow_does_not_write_and_replays_same_request
+    assert created.status_code == 201
+E   assert 501 == 201
+E    +  where 501 = <Response [501 Not Implemented]>.status_code
+____________________ test_shadow_handles_missing_in_target ____________________
+tests\test_07_shadow_compare.py:69: in test_shadow_handles_missing_in_target
+    assert shadow.status_code == 200, shadow.text
+E   AssertionError: {"error":{"code":"NOT_IMPLEMENTED","message":"cutover workflow is not implemented"}}
+E   assert 501 == 200
+E    +  where 501 = <Response [501 Not Implemented]>.status_code
+________________________ test_shadow_baseline_is_clean ________________________
+tests\test_07_shadow_compare.py:12: in test_shadow_baseline_is_clean
+    assert resp.status_code == 200, resp.text
+E   AssertionError: {"error":{"code":"NOT_IMPLEMENTED","message":"cutover workflow is not implemented"}}
+E   assert 501 == 200
+E    +  where 501 = <Response [501 Not Implemented]>.status_code
+__________ test_shadow_detects_field_mismatch_after_legacy_diverges ___________
+tests\test_07_shadow_compare.py:19: in test_shadow_detects_field_mismatch_after_legacy_diverges
+    assert created.status_code == 201
+E   assert 501 == 201
+E    +  where 501 = <Response [501 Not Implemented]>.status_code
+=========================== short test summary info ===========================
+FAILED tests\test_07_shadow_compare.py::test_shadow_does_not_write_and_replays_same_request
+FAILED tests\test_07_shadow_compare.py::test_shadow_handles_missing_in_target
+FAILED tests\test_07_shadow_compare.py::test_shadow_baseline_is_clean - Asser...
+FAILED tests\test_07_shadow_compare.py::test_shadow_detects_field_mismatch_after_legacy_diverges
+============================= 4 failed in 41.50s ==============================

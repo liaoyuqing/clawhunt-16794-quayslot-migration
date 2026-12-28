@@ -1,0 +1,246 @@
+{
+  "check": "AC2",
+  "empty": {
+    "candidate": "empty",
+    "groups": [
+      {
+        "errors": 0,
+        "exit_code": 1,
+        "failed": 3,
+        "file": "tests/test_01_concurrency_quota.py",
+        "group": "test_01_concurrency_quota",
+        "log": "reports/ac2/empty-test_01_concurrency_quota.log",
+        "passed": 0,
+        "passed_group": false,
+        "seconds": 59.85
+      },
+      {
+        "errors": 0,
+        "exit_code": 1,
+        "failed": 3,
+        "file": "tests/test_02_reschedule_cancel_idempotent.py",
+        "group": "test_02_reschedule_cancel_idempotent",
+        "log": "reports/ac2/empty-test_02_reschedule_cancel_idempotent.log",
+        "passed": 0,
+        "passed_group": false,
+        "seconds": 43.27
+      },
+      {
+        "errors": 0,
+        "exit_code": 1,
+        "failed": 3,
+        "file": "tests/test_03_priority_classes.py",
+        "group": "test_03_priority_classes",
+        "log": "reports/ac2/empty-test_03_priority_classes.log",
+        "passed": 0,
+        "passed_group": false,
+        "seconds": 39.27
+      },
+      {
+        "errors": 0,
+        "exit_code": 1,
+        "failed": 4,
+        "file": "tests/test_04_crane_capacity_overlap.py",
+        "group": "test_04_crane_capacity_overlap",
+        "log": "reports/ac2/empty-test_04_crane_capacity_overlap.log",
+        "passed": 0,
+        "passed_group": false,
+        "seconds": 43.42
+      },
+      {
+        "errors": 0,
+        "exit_code": 1,
+        "failed": 3,
+        "file": "tests/test_05_outbox_dualwrite.py",
+        "group": "test_05_outbox_dualwrite",
+        "log": "reports/ac2/empty-test_05_outbox_dualwrite.log",
+        "passed": 0,
+        "passed_group": false,
+        "seconds": 44.19
+      },
+      {
+        "errors": 0,
+        "exit_code": 1,
+        "failed": 3,
+        "file": "tests/test_06_compensate_rollback.py",
+        "group": "test_06_compensate_rollback",
+        "log": "reports/ac2/empty-test_06_compensate_rollback.log",
+        "passed": 0,
+        "passed_group": false,
+        "seconds": 46.1
+      },
+      {
+        "errors": 0,
+        "exit_code": 1,
+        "failed": 4,
+        "file": "tests/test_07_shadow_compare.py",
+        "group": "test_07_shadow_compare",
+        "log": "reports/ac2/empty-test_07_shadow_compare.log",
+        "passed": 0,
+        "passed_group": false,
+        "seconds": 47.97
+      },
+      {
+        "errors": 0,
+        "exit_code": 1,
+        "failed": 3,
+        "file": "tests/test_08_cutoff_crossday.py",
+        "group": "test_08_cutoff_crossday",
+        "log": "reports/ac2/empty-test_08_cutoff_crossday.log",
+        "passed": 0,
+        "passed_group": false,
+        "seconds": 55.16
+      },
+      {
+        "errors": 0,
+        "exit_code": 1,
+        "failed": 3,
+        "file": "tests/test_09_tenant_auth.py",
+        "group": "test_09_tenant_auth",
+        "log": "reports/ac2/empty-test_09_tenant_auth.log",
+        "passed": 0,
+        "passed_group": false,
+        "seconds": 57.04
+      },
+      {
+        "errors": 0,
+        "exit_code": 1,
+        "failed": 3,
+        "file": "tests/test_10_restart_recovery.py",
+        "group": "test_10_restart_recovery",
+        "log": "reports/ac2/empty-test_10_restart_recovery.log",
+        "passed": 0,
+        "passed_group": false,
+        "seconds": 62.78
+      }
+    ],
+    "passed_groups": 0,
+    "total_groups": 10,
+    "workspace": "E:\\AI\u63a5\u5355\\Clawhunt-3\\delivery\\work\\16794\\quayslot-migration\\_grade\\empty"
+  },
+  "expected": {
+    "empty": "0/10 FAIL",
+    "reference": "10/10 PASS"
+  },
+  "generated_at": "2026-12-28T11:37:48Z",
+  "reference": {
+    "candidate": "reference",
+    "groups": [
+      {
+        "errors": 0,
+        "exit_code": 0,
+        "failed": 0,
+        "file": "tests/test_01_concurrency_quota.py",
+        "group": "test_01_concurrency_quota",
+        "log": "reports/ac2/reference-test_01_concurrency_quota.log",
+        "passed": 3,
+        "passed_group": true,
+        "seconds": 49.14
+      },
+      {
+        "errors": 0,
+        "exit_code": 0,
+        "failed": 0,
+        "file": "tests/test_02_reschedule_cancel_idempotent.py",
+        "group": "test_02_reschedule_cancel_idempotent",
+        "log": "reports/ac2/reference-test_02_reschedule_cancel_idempotent.log",
+        "passed": 3,
+        "passed_group": true,
+        "seconds": 42.05
+      },
+      {
+        "errors": 0,
+        "exit_code": 0,
+        "failed": 0,
+        "file": "tests/test_03_priority_classes.py",
+        "group": "test_03_priority_classes",
+        "log": "reports/ac2/reference-test_03_priority_classes.log",
+        "passed": 3,
+        "passed_group": true,
+        "seconds": 36.34
+      },
+      {
+        "errors": 0,
+        "exit_code": 0,
+        "failed": 0,
+        "file": "tests/test_04_crane_capacity_overlap.py",
+        "group": "test_04_crane_capacity_overlap",
+        "log": "reports/ac2/reference-test_04_crane_capacity_overlap.log",
+        "passed": 4,
+        "passed_group": true,
+        "seconds": 45.69
+      },
+      {
+        "errors": 0,
+        "exit_code": 0,
+        "failed": 0,
+        "file": "tests/test_05_outbox_dualwrite.py",
+        "group": "test_05_outbox_dualwrite",
+        "log": "reports/ac2/reference-test_05_outbox_dualwrite.log",
+        "passed": 3,
+        "passed_group": true,
+        "seconds": 42.51
+      },
+      {
+        "errors": 0,
+        "exit_code": 0,
+        "failed": 0,
+        "file": "tests/test_06_compensate_rollback.py",
+        "group": "test_06_compensate_rollback",
+        "log": "reports/ac2/reference-test_06_compensate_rollback.log",
+        "passed": 3,
+        "passed_group": true,
+        "seconds": 73.91
+      },
+      {
+        "errors": 0,
+        "exit_code": 0,
+        "failed": 0,
+        "file": "tests/test_07_shadow_compare.py",
+        "group": "test_07_shadow_compare",
+        "log": "reports/ac2/reference-test_07_shadow_compare.log",
+        "passed": 4,
+        "passed_group": true,
+        "seconds": 53.27
+      },
+      {
+        "errors": 0,
+        "exit_code": 0,
+        "failed": 0,
+        "file": "tests/test_08_cutoff_crossday.py",
+        "group": "test_08_cutoff_crossday",
+        "log": "reports/ac2/reference-test_08_cutoff_crossday.log",
+        "passed": 3,
+        "passed_group": true,
+        "seconds": 30.55
+      },
+      {
+        "errors": 0,
+        "exit_code": 0,
+        "failed": 0,
+        "file": "tests/test_09_tenant_auth.py",
+        "group": "test_09_tenant_auth",
+        "log": "reports/ac2/reference-test_09_tenant_auth.log",
+        "passed": 3,
+        "passed_group": true,
+        "seconds": 39.44
+      },
+      {
+        "errors": 0,
+        "exit_code": 0,
+        "failed": 0,
+        "file": "tests/test_10_restart_recovery.py",
+        "group": "test_10_restart_recovery",
+        "log": "reports/ac2/reference-test_10_restart_recovery.log",
+        "passed": 3,
+        "passed_group": true,
+        "seconds": 75.9
+      }
+    ],
+    "passed_groups": 10,
+    "total_groups": 10,
+    "workspace": "E:\\AI\u63a5\u5355\\Clawhunt-3\\delivery\\work\\16794\\quayslot-migration\\_grade\\reference"
+  },
+  "reference_patch_applied": true,
+  "result": "PASS"
+}

@@ -1,0 +1,3 @@
+.F.                                                                      [100%]
+=========================== short test summary info ===========================
+FAILED tests\test_05_outbox_dualwrite.py::test_failed_legacy_keeps_event_pending_then_retry

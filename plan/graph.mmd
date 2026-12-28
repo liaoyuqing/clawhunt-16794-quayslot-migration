@@ -1,0 +1,8 @@
+%% QuaySlot M0..M5 dependency graph (M1 -> M3 is the retained bypass)
+flowchart LR
+  M0["M0 scope and seed"] --> M1["M1 legacy and task statement"]
+  M1 --> M2["M2 four services and migration"]
+  M2 --> M3["M3 grading and mutants"]
+  M1 --> M3
+  M3 --> M4["M4 trial and anti-cheat audit"]
+  M4 --> M5["M5 packaging and rights review"]

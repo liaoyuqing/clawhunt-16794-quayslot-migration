@@ -1,0 +1,11 @@
+--- a/quayslot/reservation.py
++++ b/quayslot/reservation.py
+@@ -110,7 +110,7 @@
+                     if low is None or CLASS_PRIORITY[cargo_class] <= CLASS_PRIORITY[low["cargo_class"]]:
+                         raise ApiError(409, "QUOTA_EXHAUSTED", "no remaining quota in window")
+                     conn.execute(
+-                        text("UPDATE reservations SET status = 'bumped', updated_at = :now WHERE reservation_id = :r"),
++                        text("UPDATE reservations SET status = 'cancelled', updated_at = :now WHERE reservation_id = :r"),
+                         {"now": now, "r": low["reservation_id"]},
+                     )
+                     bumped.append(low["reservation_id"])

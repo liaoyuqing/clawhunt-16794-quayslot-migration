@@ -1,0 +1,11 @@
+--- a/quayslot/reservation.py
++++ b/quayslot/reservation.py
+@@ -175,7 +175,7 @@
+         if new_window_id == res["window_id"]:
+             raise ApiError(409, "SAME_WINDOW", "reservation is already in this window")
+         take = conn.execute(
+-            text("UPDATE quota SET remaining = remaining - 1 WHERE window_id = :w AND tenant_id = :t AND remaining >= 1 RETURNING remaining"),
++            text("UPDATE quota SET remaining = remaining - 1 WHERE window_id = :w AND tenant_id = :t RETURNING remaining"),
+             {"w": new_window_id, "t": tenant_id},
+         ).first()
+         if take is None:

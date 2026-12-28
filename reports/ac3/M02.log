@@ -1,0 +1,8 @@
+FFFFFF                                                                   [100%]
+=========================== short test summary info ===========================
+FAILED tests\test_01_concurrency_quota.py::test_same_container_only_one_active_under_race
+FAILED tests\test_01_concurrency_quota.py::test_last_slot_never_oversold - As...
+FAILED tests\test_01_concurrency_quota.py::test_concurrent_cancel_releases_once
+FAILED tests\test_02_reschedule_cancel_idempotent.py::test_request_id_idempotency_for_create_reschedule_cancel
+FAILED tests\test_02_reschedule_cancel_idempotent.py::test_failed_reschedule_keeps_old_slot
+FAILED tests\test_02_reschedule_cancel_idempotent.py::test_reschedule_moves_slot_atomically

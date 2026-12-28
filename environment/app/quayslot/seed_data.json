@@ -1,0 +1,218 @@
+{
+  "seed_version": "quayslot-seed-v1",
+  "seed_time": "2025-12-20T00:00:00Z",
+  "epoch": "2026-01-04T12:00:00+00:00",
+  "tenants": [
+    {
+      "tenant_id": "alpha",
+      "token": "alpha-tenant-token-0001",
+      "display_name": "Alpha Container Terminal"
+    },
+    {
+      "tenant_id": "beta",
+      "token": "beta-tenant-token-0002",
+      "display_name": "Beta Container Terminal"
+    }
+  ],
+  "windows": [
+    {
+      "window_id": "w-a-dry-0105a",
+      "tenant_id": "alpha",
+      "service_date": "2026-01-05",
+      "window_start": "2026-01-05T00:00:00Z",
+      "window_end": "2026-01-05T04:00:00Z",
+      "cutoff_minutes": 60,
+      "capacity": 2
+    },
+    {
+      "window_id": "w-a-dry-0105b",
+      "tenant_id": "alpha",
+      "service_date": "2026-01-05",
+      "window_start": "2026-01-05T06:00:00Z",
+      "window_end": "2026-01-05T10:00:00Z",
+      "cutoff_minutes": 60,
+      "capacity": 3
+    },
+    {
+      "window_id": "w-a-reefer-0105",
+      "tenant_id": "alpha",
+      "service_date": "2026-01-05",
+      "window_start": "2026-01-05T01:00:00Z",
+      "window_end": "2026-01-05T05:00:00Z",
+      "cutoff_minutes": 120,
+      "capacity": 2
+    },
+    {
+      "window_id": "w-a-danger-0105",
+      "tenant_id": "alpha",
+      "service_date": "2026-01-05",
+      "window_start": "2026-01-05T02:00:00Z",
+      "window_end": "2026-01-05T06:00:00Z",
+      "cutoff_minutes": 180,
+      "capacity": 2
+    },
+    {
+      "window_id": "w-a-cross-0105",
+      "tenant_id": "alpha",
+      "service_date": "2026-01-05",
+      "window_start": "2026-01-05T15:00:00Z",
+      "window_end": "2026-01-05T19:00:00Z",
+      "cutoff_minutes": 60,
+      "capacity": 1
+    },
+    {
+      "window_id": "w-a-0106a",
+      "tenant_id": "alpha",
+      "service_date": "2026-01-06",
+      "window_start": "2026-01-06T00:00:00Z",
+      "window_end": "2026-01-06T04:00:00Z",
+      "cutoff_minutes": 60,
+      "capacity": 3
+    },
+    {
+      "window_id": "w-a-boundary",
+      "tenant_id": "alpha",
+      "service_date": "2026-01-04",
+      "window_start": "2026-01-04T13:00:00Z",
+      "window_end": "2026-01-04T15:00:00Z",
+      "cutoff_minutes": 60,
+      "capacity": 2
+    },
+    {
+      "window_id": "w-a-closed",
+      "tenant_id": "alpha",
+      "service_date": "2026-01-04",
+      "window_start": "2026-01-04T11:30:00Z",
+      "window_end": "2026-01-04T12:30:00Z",
+      "cutoff_minutes": 60,
+      "capacity": 2
+    },
+    {
+      "window_id": "w-a-hist-1230",
+      "tenant_id": "alpha",
+      "service_date": "2025-12-30",
+      "window_start": "2025-12-30T00:00:00Z",
+      "window_end": "2025-12-30T04:00:00Z",
+      "cutoff_minutes": 60,
+      "capacity": 5
+    },
+    {
+      "window_id": "w-b-0105a",
+      "tenant_id": "beta",
+      "service_date": "2026-01-05",
+      "window_start": "2026-01-05T00:00:00Z",
+      "window_end": "2026-01-05T04:00:00Z",
+      "cutoff_minutes": 60,
+      "capacity": 2
+    },
+    {
+      "window_id": "w-b-0106a",
+      "tenant_id": "beta",
+      "service_date": "2026-01-06",
+      "window_start": "2026-01-06T00:00:00Z",
+      "window_end": "2026-01-06T04:00:00Z",
+      "cutoff_minutes": 60,
+      "capacity": 1
+    },
+    {
+      "window_id": "w-b-hist-1230",
+      "tenant_id": "beta",
+      "service_date": "2025-12-30",
+      "window_start": "2025-12-30T00:00:00Z",
+      "window_end": "2025-12-30T04:00:00Z",
+      "cutoff_minutes": 60,
+      "capacity": 2
+    }
+  ],
+  "cranes": [
+    {
+      "crane_id": "c-a-1",
+      "tenant_id": "alpha",
+      "display_name": "Alpha Yard Crane 1"
+    },
+    {
+      "crane_id": "c-a-2",
+      "tenant_id": "alpha",
+      "display_name": "Alpha Yard Crane 2"
+    },
+    {
+      "crane_id": "c-b-1",
+      "tenant_id": "beta",
+      "display_name": "Beta Yard Crane 1"
+    }
+  ],
+  "crane_shifts": [
+    {
+      "shift_id": "sh-a-c1-0105-day",
+      "tenant_id": "alpha",
+      "crane_id": "c-a-1",
+      "service_date": "2026-01-05",
+      "shift_code": "day",
+      "capacity_moves": 3
+    },
+    {
+      "shift_id": "sh-a-c1-0105-night",
+      "tenant_id": "alpha",
+      "crane_id": "c-a-1",
+      "service_date": "2026-01-05",
+      "shift_code": "night",
+      "capacity_moves": 2
+    },
+    {
+      "shift_id": "sh-a-c2-0105-day",
+      "tenant_id": "alpha",
+      "crane_id": "c-a-2",
+      "service_date": "2026-01-05",
+      "shift_code": "day",
+      "capacity_moves": 2
+    },
+    {
+      "shift_id": "sh-a-c1-0106-day",
+      "tenant_id": "alpha",
+      "crane_id": "c-a-1",
+      "service_date": "2026-01-06",
+      "shift_code": "day",
+      "capacity_moves": 3
+    },
+    {
+      "shift_id": "sh-b-c1-0105-day",
+      "tenant_id": "beta",
+      "crane_id": "c-b-1",
+      "service_date": "2026-01-05",
+      "shift_code": "day",
+      "capacity_moves": 1
+    }
+  ],
+  "initial_reservations": [
+    {
+      "reservation_id": "hist-a-001",
+      "tenant_id": "alpha",
+      "container_no": "QSCU0000001",
+      "cargo_class": "dry",
+      "window_id": "w-a-hist-1230",
+      "service_date": "2025-12-30",
+      "status": "active",
+      "request_id": "seed-hist-a-001"
+    },
+    {
+      "reservation_id": "hist-a-002",
+      "tenant_id": "alpha",
+      "container_no": "QSCU0000002",
+      "cargo_class": "reefer",
+      "window_id": "w-a-hist-1230",
+      "service_date": "2025-12-30",
+      "status": "active",
+      "request_id": "seed-hist-a-002"
+    },
+    {
+      "reservation_id": "hist-b-001",
+      "tenant_id": "beta",
+      "container_no": "QSCU0000003",
+      "cargo_class": "dry",
+      "window_id": "w-b-hist-1230",
+      "service_date": "2025-12-30",
+      "status": "active",
+      "request_id": "seed-hist-b-001"
+    }
+  ]
+}

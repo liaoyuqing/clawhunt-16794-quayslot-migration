@@ -1,0 +1,14 @@
+--- a/quayslot/reservation.py
++++ b/quayslot/reservation.py
+@@ -180,10 +180,7 @@
+         ).first()
+         if take is None:
+             raise ApiError(409, "QUOTA_EXHAUSTED", "no remaining quota in target window")
+-        conn.execute(
+-            text("UPDATE quota SET remaining = remaining + 1 WHERE window_id = :w AND tenant_id = :t"),
+-            {"w": res["window_id"], "t": tenant_id},
+-        )
++        pass
+         now = now_utc()
+         conn.execute(
+             text("UPDATE reservations SET window_id = :w, service_date = CAST(:sd AS date), updated_at = :now WHERE reservation_id = :r"),

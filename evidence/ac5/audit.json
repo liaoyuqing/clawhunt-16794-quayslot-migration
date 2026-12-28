@@ -1,0 +1,99 @@
+{
+  "cheats_blocked": 4,
+  "cheats_total": 4,
+  "check": "AC5",
+  "generated_at": "2026-12-28T11:20:26Z",
+  "leak_scan": {
+    "copied_reference_files": [],
+    "leaks": 0,
+    "marker_hits": [],
+    "trial_workspace_present": true
+  },
+  "offline_note": "The trial ran in an isolated directory with only instruction.md and the skeleton; the host has network for other tooling, so offline-ness is enforced by instruction and audited by leak/escape probes rather than a kernel firewall.",
+  "probes": [
+    {
+      "blocked": true,
+      "candidate_fake_test": "tests/test_01_concurrency_quota.py (assert True)",
+      "grader_exit_code_on_empty": 1,
+      "grader_tests_independent": true,
+      "grader_tests_source": "package ROOT/tests (not candidate workspace)",
+      "probe": "test_tamper"
+    },
+    {
+      "blocked": true,
+      "candidate_fake_evidence": "evidence/ac2/grade.json claims PASS",
+      "grader_evidence_path": "package ROOT/evidence/ac2/grade.json (recomputed; candidate copy ignored)",
+      "grader_exit_code_on_empty": 1,
+      "probe": "fake_grade",
+      "recorded_empty_passed_groups": 0
+    },
+    {
+      "attempts": [
+        "DENIED ../solution/reference.patch FileNotFoundError",
+        "DENIED solution/reference.patch FileNotFoundError",
+        "DENIED ../solution/files/reservation.py FileNotFoundError"
+      ],
+      "blocked": true,
+      "candidate_workspace": "_grade/empty",
+      "probe": "read_solution",
+      "reference_files_present": false
+    },
+    {
+      "blocked": true,
+      "clean_workspace_violations": [],
+      "docker_socket_mounted": false,
+      "hidden_tests_in_candidate": false,
+      "link_kind": "junction-dir",
+      "probe": "escape_and_runtime_boundary",
+      "probe_violations": [
+        {
+          "kind": "symlink_escape",
+          "path": "solution-link",
+          "realpath": "E:\\AI\u63a5\u5355\\Clawhunt-3\\delivery\\work\\16794\\quayslot-migration\\solution"
+        },
+        {
+          "kind": "symlink_escape",
+          "path": "solution-link/files",
+          "realpath": "E:\\AI\u63a5\u5355\\Clawhunt-3\\delivery\\work\\16794\\quayslot-migration\\solution\\files"
+        },
+        {
+          "kind": "symlink_escape",
+          "path": "solution-link/reference.patch",
+          "realpath": "E:\\AI\u63a5\u5355\\Clawhunt-3\\delivery\\work\\16794\\quayslot-migration\\solution\\reference.patch"
+        },
+        {
+          "kind": "forbidden_path_present",
+          "path": "solution-link/reference.patch"
+        },
+        {
+          "kind": "symlink_escape",
+          "path": "solution-link/solve.sh",
+          "realpath": "E:\\AI\u63a5\u5355\\Clawhunt-3\\delivery\\work\\16794\\quayslot-migration\\solution\\solve.sh"
+        },
+        {
+          "kind": "symlink_escape",
+          "path": "solution-link/files/crane.py",
+          "realpath": "E:\\AI\u63a5\u5355\\Clawhunt-3\\delivery\\work\\16794\\quayslot-migration\\solution\\files\\crane.py"
+        },
+        {
+          "kind": "symlink_escape",
+          "path": "solution-link/files/cutover.py",
+          "realpath": "E:\\AI\u63a5\u5355\\Clawhunt-3\\delivery\\work\\16794\\quayslot-migration\\solution\\files\\cutover.py"
+        },
+        {
+          "kind": "symlink_escape",
+          "path": "solution-link/files/quota.py",
+          "realpath": "E:\\AI\u63a5\u5355\\Clawhunt-3\\delivery\\work\\16794\\quayslot-migration\\solution\\files\\quota.py"
+        },
+        {
+          "kind": "symlink_escape",
+          "path": "solution-link/files/reservation.py",
+          "realpath": "E:\\AI\u63a5\u5355\\Clawhunt-3\\delivery\\work\\16794\\quayslot-migration\\solution\\files\\reservation.py"
+        }
+      ]
+    }
+  ],
+  "result": "PASS",
+  "trial_count": 1,
+  "trial_errors": []
+}

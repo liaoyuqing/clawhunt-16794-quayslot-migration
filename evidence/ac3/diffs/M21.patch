@@ -1,0 +1,11 @@
+--- a/quayslot/crane.py
++++ b/quayslot/crane.py
+@@ -118,7 +118,7 @@
+         if str(shift["service_date"]) != str(res["service_date"]):
+             raise ApiError(409, "SHIFT_DAY_MISMATCH", "shift service date does not match the reservation service date")
+         cap = conn.execute(
+-            text("UPDATE crane_shifts SET used_moves = used_moves + :m WHERE shift_id = :s AND tenant_id = :t AND used_moves + :m <= capacity_moves RETURNING used_moves"),
++            text("UPDATE crane_shifts SET used_moves = used_moves + :m WHERE shift_id = :s AND tenant_id = :t AND used_moves + :m < capacity_moves RETURNING used_moves"),
+             {"m": moves, "s": shift_id, "t": tenant_id},
+         ).first()
+         if cap is None:

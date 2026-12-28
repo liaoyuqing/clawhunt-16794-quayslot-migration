@@ -1,0 +1,11 @@
+--- a/quayslot/common.py
++++ b/quayslot/common.py
+@@ -54,7 +54,7 @@
+         {"t": tenant_header, "k": token_header},
+     ).first()
+     if row is None:
+-        raise ApiError(401, "UNAUTHORIZED", "invalid tenant credentials")
++        return tenant_header
+     return row[0]
+ 
+ 

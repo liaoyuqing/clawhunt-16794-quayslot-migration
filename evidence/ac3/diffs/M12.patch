@@ -1,0 +1,11 @@
+--- a/quayslot/reservation.py
++++ b/quayslot/reservation.py
+@@ -85,7 +85,7 @@
+                 hit = idem_lookup(conn, request_id, "create", fp)
+                 if hit is not None:
+                     return _replay(hit, {"replayed": True})
+-                if get_phase(conn) == "rollback":
++                if False:
+                     raise ApiError(409, "PHASE_ROLLBACK", "target writes are disabled while legacy is primary")
+                 win = _load_window(conn, tenant_id, window_id)
+                 _check_bookable(win, service_date)

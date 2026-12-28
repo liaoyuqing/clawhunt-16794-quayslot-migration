@@ -1,0 +1,11 @@
+--- a/quayslot/reservation.py
++++ b/quayslot/reservation.py
+@@ -82,7 +82,7 @@
+             with engine.begin() as conn:
+                 tenant_id = auth_tenant(conn, x_tenant_id, x_tenant_token)
+                 fp = fingerprint("create", tenant_id, container_no, cargo_class, window_id, service_date)
+-                hit = idem_lookup(conn, request_id, "create", fp)
++                hit = None
+                 if hit is not None:
+                     return _replay(hit, {"replayed": True})
+                 if get_phase(conn) == "rollback":

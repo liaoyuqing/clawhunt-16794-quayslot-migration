@@ -1,0 +1,11 @@
+--- a/quayslot/reservation.py
++++ b/quayslot/reservation.py
+@@ -229,7 +229,7 @@
+                 {"now": now, "r": reservation_id},
+             )
+             conn.execute(
+-                text("UPDATE quota SET remaining = remaining + 1 WHERE window_id = :w AND tenant_id = :t"),
++                text("UPDATE quota SET remaining = remaining + 2 WHERE window_id = :w AND tenant_id = :t"),
+                 {"w": res["window_id"], "t": tenant_id},
+             )
+             new_status = "cancelled"

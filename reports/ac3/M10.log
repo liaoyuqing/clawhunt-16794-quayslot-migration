@@ -1,0 +1,4 @@
+F....F                                                                   [100%]
+=========================== short test summary info ===========================
+FAILED tests\test_10_restart_recovery.py::test_idempotency_and_quota_survive_reservation_restart
+FAILED tests\test_02_reschedule_cancel_idempotent.py::test_request_id_idempotency_for_create_reschedule_cancel

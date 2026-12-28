@@ -1,0 +1,11 @@
+--- a/quayslot/reservation.py
++++ b/quayslot/reservation.py
+@@ -35,7 +35,7 @@
+     if str(win["service_date"]) != service_date:
+         raise ApiError(409, "SERVICE_DATE_MISMATCH", "service_date does not match the window service date")
+     cutoff_at = win["window_start"] - timedelta(minutes=int(win["cutoff_minutes"]))
+-    if now_utc() >= cutoff_at:
++    if now_utc() > cutoff_at:
+         raise ApiError(409, "CUTOFF_PASSED", "booking cutoff has passed")
+ 
+ 

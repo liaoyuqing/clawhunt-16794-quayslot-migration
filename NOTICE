@@ -1,0 +1,21 @@
+QuaySlot migration Harbor task environment (order 16794)
+Copyright (c) 2026 AlpineForge delivery
+
+Sections:
+- Code (environment/app, environment/legacy, solution, tests, tools, plan scripts): MIT License, see LICENSE.
+- Task statement, documentation, synthetic data (seed_data.json) and evidence: CC BY 4.0,
+  https://creativecommons.org/licenses/by/4.0/ .
+
+Third-party components are not vendored except where their license permits redistribution:
+- python:3.11-slim base image (Python Software Foundation License; Debian base GPL/LGPL components), used unmodified as container base.
+- mysql:8.0 container image (MySQL GPL-2.0), used unmodified as an independent container.
+- postgres:16-alpine container image (PostgreSQL License), used unmodified as an independent container.
+- static PHP CLI 8.1.34 (PHP License 3.01) built by static-php-cli (MIT), redistributed as environment/legacy/php-static;
+  source https://dl.static-php.dev/static-php-cli/common/ , build tool https://github.com/crazywhalecc/static-php-cli .
+- Python wheels in environment/wheels (fastapi, starlette, pydantic, uvicorn, sqlalchemy, psycopg, httpx, pytest, pymysql, cryptography and
+  transitive deps) keep their upstream licenses; see SBOM.json and SOURCES.md.
+
+All data is synthetic; no real production data, personal data or valid credentials are included.
+
+Authorization for AI training/evaluation/rewriting: the original code, task text, tests, synthetic data and evidence are released under the
+licenses above, which permit use, modification and redistribution including for AI model training and evaluation, with attribution.

@@ -1,0 +1,79 @@
+name: quayslot-stack
+services:
+  mysql:
+    image: mysql:8.0@sha256:7dcddc01f13bab2f15cde676d44d01f61fc9f99fe7785e86196dfc07d358ae2b
+    environment:
+      MYSQL_DATABASE: quayslot_legacy
+      MYSQL_USER: quayslot
+      MYSQL_PASSWORD: "${QUAYSLOT_MYSQL_PASSWORD:-quayslot-demo-pass}"
+      MYSQL_ROOT_PASSWORD: "${QUAYSLOT_MYSQL_ROOT_PASSWORD:-quayslot-root-demo}"
+    ports:
+      - "33306:3306"
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 3s
+      timeout: 5s
+      retries: 40
+      start_period: 10s
+  postgres:
+    image: postgres:16-alpine@sha256:e7642ac3e515e24afb33f63eb6a21f3326e4c0ae6110129f5ef206ee48502c93
+    environment:
+      POSTGRES_USER: quayslot
+      POSTGRES_PASSWORD: "${QUAYSLOT_PG_PASSWORD:-quayslot-demo-pass}"
+      POSTGRES_DB: quayslot
+    ports:
+      - "55432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U quayslot -d quayslot"]
+      interval: 3s
+      timeout: 5s
+      retries: 30
+  legacy:
+    build:
+      context: .
+      dockerfile: legacy.Dockerfile
+    environment:
+      MYSQL_HOST: mysql
+      MYSQL_PORT: "3306"
+      MYSQL_DATABASE: quayslot_legacy
+      MYSQL_USER: quayslot
+      MYSQL_PASSWORD: "${QUAYSLOT_MYSQL_PASSWORD:-quayslot-demo-pass}"
+      LEGACY_SEED: /var/www/seed.json
+    depends_on:
+      mysql:
+        condition: service_healthy
+    ports:
+      - "18080:8080"
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/php", "-r", "exit(@file_get_contents('http://127.0.0.1:8080/health')===false?1:0);"]
+      interval: 3s
+      timeout: 5s
+      retries: 30
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    environment:
+      PG_HOST: postgres
+      PG_PORT: "5432"
+      PG_USER: quayslot
+      PG_PASSWORD: "${QUAYSLOT_PG_PASSWORD:-quayslot-demo-pass}"
+      PG_DATABASE: quayslot
+      LEGACY_URL: http://legacy:8080
+      QUAYSLOT_EPOCH: "2026-01-04T12:00:00+00:00"
+      QUAYSLOT_SEED: /app/quayslot/seed_data.json
+    depends_on:
+      postgres:
+        condition: service_healthy
+      legacy:
+        condition: service_healthy
+    ports:
+      - "18101:8101"
+      - "18102:8102"
+      - "18103:8103"
+      - "18104:8104"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys;[urllib.request.urlopen(f'http://127.0.0.1:{p}/health',timeout=2).read() for p in (8101,8102,8103,8104)];sys.exit(0)"]
+      interval: 3s
+      timeout: 8s
+      retries: 30

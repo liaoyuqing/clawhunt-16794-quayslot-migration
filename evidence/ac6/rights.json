@@ -1,0 +1,12 @@
+{
+  "ai_train": "allowed",
+  "check": "AC6",
+  "errors": [],
+  "files_hashed": 176,
+  "forbidden_hits": [],
+  "invalid": 0,
+  "result": "PASS",
+  "sbom_files": 176,
+  "zip": "harbor-task.zip",
+  "zip_files": 177
+}

@@ -1,0 +1,3 @@
+.F.                                                                      [100%]
+=========================== short test summary info ===========================
+FAILED tests\test_01_concurrency_quota.py::test_last_slot_never_oversold - As...

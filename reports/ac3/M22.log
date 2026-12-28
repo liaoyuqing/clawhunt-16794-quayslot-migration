@@ -1,0 +1,4 @@
+.FF.                                                                     [100%]
+=========================== short test summary info ===========================
+FAILED tests\test_04_crane_capacity_overlap.py::test_reassign_is_atomic_across_shifts
+FAILED tests\test_04_crane_capacity_overlap.py::test_overlap_rejected_on_same_crane_only

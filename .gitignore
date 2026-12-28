@@ -1,0 +1,8 @@
+_grade/
+_mutants/
+_audit/
+__pycache__/
+*.pyc
+.pytest_cache/
+reports/test-services/
+dist/
